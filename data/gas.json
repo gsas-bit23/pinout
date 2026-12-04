@@ -1,0 +1,42 @@
+{
+  "block": 77576903,
+  "date": "2026-12-04",
+  "rows": [
+    {
+      "dir": "seven-segment",
+      "title": "Seven-segment decoder",
+      "processor": 39,
+      "circuitId": "5",
+      "gates": 93,
+      "live": 242893,
+      "compiled": 4528
+    },
+    {
+      "dir": "multiplier8",
+      "title": "8 × 8-bit multiplier",
+      "processor": 39,
+      "circuitId": "12",
+      "gates": 652,
+      "live": 1509389,
+      "compiled": 25236
+    },
+    {
+      "dir": "adder16",
+      "title": "16-bit adder",
+      "processor": 39,
+      "circuitId": "13",
+      "gates": 447,
+      "live": 1054725,
+      "compiled": 20043
+    },
+    {
+      "dir": "mod3-counter",
+      "title": "Counter with memory",
+      "processor": 0,
+      "circuitId": "4",
+      "gates": 10,
+      "live": 95243,
+      "compiled": 480
+    }
+  ]
+}

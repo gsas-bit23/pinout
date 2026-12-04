@@ -1,0 +1,31 @@
+{
+  "name": "Multiplier8",
+  "circuit": {
+    "chainId": 196,
+    "processor": "0xCa6Fa40e0b548aBa9132F3f5050eE4C4c5eB7340",
+    "circuitId": "12"
+  },
+  "inputs": [
+    {
+      "name": "a",
+      "bitOffset": 0,
+      "bitWidth": 8,
+      "type": "uint"
+    },
+    {
+      "name": "b",
+      "bitOffset": 8,
+      "bitWidth": 8,
+      "type": "uint"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "product",
+      "bitOffset": 0,
+      "bitWidth": 16,
+      "type": "uint"
+    }
+  ],
+  "state": []
+}

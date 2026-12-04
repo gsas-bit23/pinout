@@ -1,0 +1,31 @@
+{
+  "name": "Adder16",
+  "circuit": {
+    "chainId": 196,
+    "processor": "0xCa6Fa40e0b548aBa9132F3f5050eE4C4c5eB7340",
+    "circuitId": "13"
+  },
+  "inputs": [
+    {
+      "name": "a",
+      "bitOffset": 0,
+      "bitWidth": 16,
+      "type": "uint"
+    },
+    {
+      "name": "b",
+      "bitOffset": 16,
+      "bitWidth": 16,
+      "type": "uint"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "sum",
+      "bitOffset": 0,
+      "bitWidth": 17,
+      "type": "uint"
+    }
+  ],
+  "state": []
+}

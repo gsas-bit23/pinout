@@ -1,0 +1,44 @@
+{
+  "name": "RateLimiter",
+  "circuit": {
+    "chainId": 196,
+    "processor": "0x60918C204F3c94630D3D793738Fc36293c8405D6",
+    "circuitId": "0"
+  },
+  "inputs": [
+    {
+      "name": "call",
+      "bitOffset": 0,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "newWindow",
+      "bitOffset": 1,
+      "bitWidth": 1,
+      "type": "boolean"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "allow",
+      "bitOffset": 0,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "remaining",
+      "bitOffset": 1,
+      "bitWidth": 2,
+      "type": "uint"
+    }
+  ],
+  "state": [
+    {
+      "name": "used",
+      "bitOffset": 0,
+      "bitWidth": 2,
+      "type": "uint"
+    }
+  ]
+}

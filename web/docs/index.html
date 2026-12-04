@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @head -->
+    <title>Docs | Pinout</title>
+    <meta name="description" content="How to turn a live TapeOut circuit into a typed Solidity library: quick start, CLI, pin profiles, live and compiled mode, limits and safety." />
+    <meta property="og:title" content="Pinout docs" />
+    <meta property="og:description" content="Quick start, CLI, pin profiles, modes, limits and safety." />
+    <link rel="canonical" href="https://SITE_HOST/docs/" />
+  </head>
+  <body>
+    <div class="cover"><!-- @header --></div>
+    <div class="sheet docs">
+      <nav aria-label="On this page">
+        <ul>
+          <li><a href="#start">Quick start</a></li>
+          <li><a href="#cli">Command line</a></li>
+          <li><a href="#modes">Live or compiled</a></li>
+          <li><a href="#memory">Circuits with memory</a></li>
+          <li><a href="#profile">Pin profiles</a></li>
+          <li><a href="#packing">How packing works</a></li>
+          <li><a href="#gas">How gas is measured</a></li>
+          <li><a href="#limits">Limits</a></li>
+          <li><a href="#safety">Safety</a></li>
+        </ul>
+      </nav>
+      <main id="main">
+        <h1>Using Pinout</h1>
+        <p>Pinout reads a TapeOut circuit from X Layer, lets you name its pins, and writes Solidity that calls it with ordinary values.</p>
+
+        <h2 id="start">Quick start</h2>
+        <ol>
+          <li>Open the <a href="/app/">generator</a> and enter a processor number and circuit id, or pick an example.</li>
+          <li>Name each pin. Type values into the inputs and check that the outputs say what you expect.</li>
+          <li>Download the library and its test into your Foundry project.</li>
+          <li>Run the test against mainnet state:</li>
+        </ol>
+        <pre class="code" tabindex="0"><code>forge test --fork-url https://rpc.xlayer.tech</code></pre>
+        <p>Then call the circuit:</p>
+        <pre class="code" tabindex="0"><code>import {Adder16Pinout} from "./Adder16Pinout.sol";
+
+uint24 sum = Adder16Pinout.eval(Adder16Pinout.Inputs({a: 1200, b: 345})).sum;</code></pre>
+
+        <h2 id="cli">Command line</h2>
+        <p>Node 20 or newer. Nothing to install first.</p>
+        <pre class="code" tabindex="0"><code>npx github:gsas-bit23/pinout inspect 39 13
+npx github:gsas-bit23/pinout gen 39 13 --name Adder16 --out ./src/adder
+npx github:gsas-bit23/pinout gas 39 13</code></pre>
+        <p>Add <code>--profile pins.json</code> to use your own pin names. For a circuit that isn't taped out yet, use <code>--netlist circuit.json</code>.</p>
+
+        <h2 id="modes">Live or compiled</h2>
+        <div class="scroll" tabindex="0" role="region" aria-label="Mode comparison">
+          <table>
+            <thead><tr><th scope="col">Mode</th><th scope="col">Use it when</th><th scope="col">What you give up</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Live<br /><code>eval</code>, <code>step</code></th><td>You want the circuit itself to decide. This is the default.</td><td>Gas: roughly 2,300 per gate.</td></tr>
+              <tr><th scope="row">Compiled<br /><code>evalCompiled</code>, <code>stepCompiled</code></th><td>The call sits in a loop or a hook, or must be <code>pure</code>.</td><td>The live circuit is never called. The logic is a copy.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Gas is cheap on X Layer, so compiled mode is about fitting inside gas limits more than saving money.</p>
+
+        <h2 id="memory">Circuits with memory</h2>
+        <p>A circuit with latches needs its previous state. Keep one <code>uint256</code> in your contract, starting at 0, and pass it in each time.</p>
+        <pre class="code" tabindex="0"><code>(uint256 newState, RateLimiterPinout.Outputs memory o) =
+    RateLimiterPinout.stepCompiled(state, RateLimiterPinout.Inputs({call: true, newWindow: false}));
+require(o.allow);
+state = newState;</code></pre>
+        <p>The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter">rate-limited vault</a> is a complete example.</p>
+
+        <h2 id="profile">Pin profiles</h2>
+        <p>Your names are saved as <code>pins.json</code>. The format follows the proposal in <a href="https://github.com/TapeOutProtocol/TAPs/issues/44">TAPs issue #44</a>.</p>
+        <pre class="code" tabindex="0"><code>{
+  "name": "Adder16",
+  "circuit": {
+    "chainId": 196,
+    "processor": "0xCa6Fa40e0b548aBa9132F3f5050eE4C4c5eB7340",
+    "circuitId": "13"
+  },
+  "inputs": [
+    { "name": "a", "bitOffset": 0, "bitWidth": 16, "type": "uint" },
+    { "name": "b", "bitOffset": 16, "bitWidth": 16, "type": "uint" }
+  ],
+  "outputs": [{ "name": "sum", "bitOffset": 0, "bitWidth": 17, "type": "uint" }],
+  "state": []
+}</code></pre>
+        <p>Types are <code>boolean</code> (1 bit) and <code>uint</code> (up to 256 bits). Pins may not overlap. Inputs you leave unnamed are sent as 0.</p>
+
+        <h2 id="packing">How packing works</h2>
+        <p>
+          <a href="https://github.com/TapeOutProtocol/TAPs/blob/HEAD/TAPs/TAP-02.md">TAP-02</a> sends bits lowest first. Pin 0 is the lowest bit
+          of the first byte, and pin 8 is the lowest bit of the second. So pins 1, 1, 0, 1 become <code>0x0b</code>, and the number 1200 becomes
+          <code>b0 04</code>.
+        </p>
+        <p>The generated code handles this both ways, and rejects a value that is too big for its pin instead of cutting it short.</p>
+
+        <h2 id="gas">How gas is measured</h2>
+        <p>
+          Pinout runs a small test contract inside a single read-only <code>eth_call</code> on current X Layer state. Nothing is deployed. The
+          examples use a ready-compiled contract. For other circuits, your browser downloads the Solidity compiler (8 MB) and compiles your
+          exact library.
+        </p>
+
+        <h2 id="limits">Limits</h2>
+        <ul>
+          <li>Up to 256 inputs, 256 outputs and 256 state bits.</li>
+          <li>Compiled mode stops at 1,000 gates, because larger ones approach the contract size limit. Live mode still works.</li>
+          <li>Circuits that use other circuits (REF) are supported and expanded in compiled mode.</li>
+          <li>Pinout reads circuits of up to 50,000 gates.</li>
+        </ul>
+
+        <h2 id="safety">Safety</h2>
+        <ul>
+          <li>Pinout never connects a wallet, signs or sends a transaction.</li>
+          <li>Pin names are your reading of the circuit. Naming a pin <code>approved</code> doesn't prove that's what it means.</li>
+          <li>Compiled mode copies a circuit's logic. If someone else designed it, check that you may reuse it.</li>
+          <li>Run the generated test before you deploy. The output has not been audited.</li>
+        </ul>
+      </main>
+    </div>
+    <!-- @footer -->
+  </body>
+</html>

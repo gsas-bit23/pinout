@@ -1,0 +1,49 @@
+{
+  "name": "Processor12No5",
+  "circuit": {
+    "chainId": 196,
+    "processor": "0x10Af08Dc3A03076D6E58054392c357bA22873C24",
+    "circuitId": "5"
+  },
+  "inputs": [
+    {
+      "name": "in0",
+      "bitOffset": 0,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "in1",
+      "bitOffset": 1,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "in2",
+      "bitOffset": 2,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "in3",
+      "bitOffset": 3,
+      "bitWidth": 1,
+      "type": "boolean"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "out0",
+      "bitOffset": 0,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "out1",
+      "bitOffset": 1,
+      "bitWidth": 1,
+      "type": "boolean"
+    }
+  ],
+  "state": []
+}

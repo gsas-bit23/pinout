@@ -1,0 +1,25 @@
+{
+  "name": "Processor29No6",
+  "circuit": {
+    "chainId": 196,
+    "processor": "0x526B96238cc418d909005e2E2D79e327da4BD0f7",
+    "circuitId": "6"
+  },
+  "inputs": [
+    {
+      "name": "data",
+      "bitOffset": 0,
+      "bitWidth": 17,
+      "type": "uint"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "out0",
+      "bitOffset": 0,
+      "bitWidth": 1,
+      "type": "boolean"
+    }
+  ],
+  "state": []
+}

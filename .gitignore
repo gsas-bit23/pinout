@@ -1,0 +1,14 @@
+node_modules/
+.env*
+*.env
+out/
+.next/
+web-dist/
+cache/
+broadcast/
+.vercel/
+coverage/
+public/solc/
+*.log
+.DS_Store
+.vercel

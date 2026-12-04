@@ -1,0 +1,61 @@
+{
+  "name": "SevenSegment",
+  "circuit": {
+    "chainId": 196,
+    "processor": "0xCa6Fa40e0b548aBa9132F3f5050eE4C4c5eB7340",
+    "circuitId": "5"
+  },
+  "inputs": [
+    {
+      "name": "digit",
+      "bitOffset": 0,
+      "bitWidth": 4,
+      "type": "uint"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "a",
+      "bitOffset": 0,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "b",
+      "bitOffset": 1,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "c",
+      "bitOffset": 2,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "d",
+      "bitOffset": 3,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "e",
+      "bitOffset": 4,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "f",
+      "bitOffset": 5,
+      "bitWidth": 1,
+      "type": "boolean"
+    },
+    {
+      "name": "g",
+      "bitOffset": 6,
+      "bitWidth": 1,
+      "type": "boolean"
+    }
+  ],
+  "state": []
+}
