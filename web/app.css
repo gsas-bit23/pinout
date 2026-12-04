@@ -1,0 +1,56 @@
+.tool { min-height: 110vh; }
+.board.app-head { background-image: none; padding-block: clamp(1.75rem, 3.5vw, 3rem) .5rem; } .app-head h1 { font-size: clamp(2rem, 4vw, 3.25rem); }
+.board.load-area { background-image: none; padding-block: 1.5rem 2.25rem; min-height: 24.5rem; }
+/* Stepper: pads on one trace */
+.steps { list-style: none; display: flex; margin: 0 0 1.75rem; padding: 0; max-width: 44rem; }
+.steps li { position: relative; flex: 1; } .steps li:last-child { flex: none; } .steps li:not(:last-child)::after { content: ''; position: absolute; left: 2rem; right: 0; top: calc(1.375rem - 2px); height: 4px; background: #3d7a64; z-index: 0; } .steps li.done:not(:last-child)::after { background: var(--gold); }
+.steps a, .steps li > span { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .6rem; min-height: 2.75rem; padding-right: .75rem; background: var(--mask); text-decoration: none; } .steps li > span { color: var(--silk-dim); } .steps a:hover { text-decoration: underline; }
+.steps i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--mask-deep); box-shadow: inset 0 0 0 2px #7fa896; font-style: normal; font-size: .9375rem; } .steps .done i { background: var(--gold); color: var(--ink); box-shadow: none; } .steps [aria-current] i { box-shadow: inset 0 0 0 3px var(--gold-hot); } .steps [aria-current] { font-weight: 700; }
+.load { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+.field { display: grid; gap: .35rem; font-weight: 600; flex: 0 1 8rem; } .field.grow { flex: 1 1 18rem; max-width: 30rem; }
+.tool input:not([type='file']), .tool select { border: 1.5px solid #5d7267; border-radius: 4px; background: #fff; color: var(--ink); padding: .5rem .7rem; min-width: 0; width: 100%; height: 3rem; font-weight: 400; font-size: 1rem; } .tool ::placeholder { color: #5d7267; }
+.tool [aria-invalid='true'] { border-color: var(--bad) !important; box-shadow: 0 0 0 1px var(--bad); }
+.load .button { min-width: 11rem; } .import { position: relative; margin-left: auto; min-height: 3rem; } .import input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; } .import:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.problem { margin-top: 1.25rem; background: #fff; color: var(--ink); border-radius: 4px; padding: .9rem 1.1rem; } .problem p { margin: 0; } .error { color: var(--bad); font-weight: 650; margin: 1rem 0 0; }
+.examples-title { margin: 1.75rem 0 .6rem; font-weight: 600; } .examples { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; }
+.examples button { text-align: left; background: var(--mask-deep); color: var(--silk); border: 0; box-shadow: inset 0 0 0 1.5px #4d8a74; border-radius: 4px; padding: .8rem 1rem; min-height: 5.6rem; display: flex; flex-direction: column; } .examples b { font-weight: 650; } .examples span { color: var(--silk-dim); font-size: .9375rem; line-height: 1.4; } .examples button:hover { background: #0a4330; } .examples [aria-pressed='true'] { box-shadow: inset 0 0 0 2.5px var(--gold); } .examples [disabled] { cursor: wait; }
+
+.socket { padding-block: 2.5rem; } .socket div { display: grid; place-items: center; height: 17rem; border: solid var(--line); border-width: 1.4rem 0; border-image: repeating-linear-gradient(90deg, transparent 0 .6rem, var(--line) .6rem 1.8rem, transparent 1.8rem 2.4rem) 22; background: var(--tint); } .socket p { color: var(--mute); text-align: center; padding: 0 1rem; }
+.skeleton { padding-block: 2.5rem; } .skeleton i { display: block; height: 3rem; border-radius: 4px; margin-top: .75rem; background: linear-gradient(90deg, #e3eae4 35%, #f3f7f3 50%, #e3eae4 65%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; } .skeleton .sk-chip { height: 15rem; } @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.stale { opacity: .5; transition: opacity .2s; }
+
+/* Bench */
+.small-label { display: none; }
+.bench { padding-block: 0 5rem; } .bench > * { scroll-margin-top: 5rem; }
+#pins { margin-top: 2.5rem; }
+.chip-head { --focus: var(--gold-hot); display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 2rem; background: var(--mask); color: var(--silk); padding: 1.35rem 1.5rem 0; border-radius: 6px 6px 0 0; } .chip-head label { display: grid; gap: .3rem; font-weight: 600; width: 15rem; } .chip-head input { font-family: var(--mono); } .hint { margin: 0 0 .65rem auto !important; color: var(--silk-dim); }
+.memory { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; } .memory p { margin: 0 .5rem 0 0; } .memory output { color: var(--gold-hot); font-size: 1.5rem; margin-left: .4rem; }
+.chip { background: var(--mask); color: var(--silk); padding: 1.35rem 1.5rem 1.5rem; border-radius: 0 0 6px 6px; } .chip .pins { position: relative; z-index: 1; }
+.chip .package { height: 15rem; } .chip canvas { inset: 0; width: 100%; height: 100%; } .chip .etch { right: .9rem; bottom: .7rem; text-align: right; background: #141a18d9; padding: .15rem .4rem; }
+.names { position: relative; height: 2.1rem; } .names span { position: absolute; top: 0; padding-inline: 2px; text-align: center; font: 400 1rem/1.8rem var(--mono); } .names b { display: block; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 2px solid var(--silk-dim); } .pins + .names { padding-top: .3rem; } .pins + .names span { top: .35rem; } .pins + .names b { border: solid var(--silk-dim); border-width: 2px 0 0; } .names .hot b { color: var(--gold-hot); border-color: var(--gold-hot); }
+.banks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; margin-top: 2.25rem; } .bank h2 { font-size: 1.5rem; display: flex; align-items: baseline; gap: .75rem; margin-bottom: .6rem; } .bank h2 span { font: 400 1rem Archivo, sans-serif; letter-spacing: 0; color: var(--mute); }
+.pin { display: grid; grid-template-columns: 1.75rem 3.6rem minmax(5rem, 1fr) 5.2rem 4.1rem minmax(4.75rem, .75fr) 2.25rem; gap: .4rem; align-items: center; padding-block: .3rem; border-top: 1px solid var(--line); } .pin.dragging { background: var(--tint); } .pin.heads { font-size: .9375rem; color: var(--mute); border: 0; }
+.tool .pin input:not([type='checkbox']), .tool .pin select { height: 2.75rem; padding: .4rem .5rem; } .pin input, .pin > output { font-family: var(--mono); } .pin > output { padding-inline: .5rem; overflow-x: auto; white-space: nowrap; font-size: 1rem; }
+.pin .leg { background: var(--ink); color: var(--gold-hot); font: 400 .875rem/1.6rem var(--mono); text-align: center; white-space: nowrap; border-radius: 2px; }
+.grip { background: none; border: 0; padding: 0; height: 2.75rem; display: grid; place-items: center; cursor: grab; touch-action: none; border-radius: 3px; } .grip svg { width: .7rem; fill: var(--mute); } .grip:hover { background: var(--tint); } .grip[disabled] { visibility: hidden; } .dragging .grip { cursor: grabbing; }
+.check { display: flex; align-items: center; min-height: 2.75rem; padding-left: .5rem; cursor: pointer; } .tool .check input { width: 1.5rem; height: 1.5rem; accent-color: var(--link); }
+.remove { background: none; border: 0; font-size: 1.35rem; height: 2.75rem; border-radius: 3px; } .remove:hover { background: var(--bad); color: #fff; }
+.pin-error { grid-column: 3 / -1; margin: 0 0 .25rem; color: var(--bad); font-size: .9375rem; font-weight: 600; } .gap { margin-top: .5rem; } .gap .text-link { color: var(--link); margin-left: .35rem; }
+.waiting { background: var(--tint); padding: 1.5rem; border-radius: 6px; margin-top: 2.5rem; max-width: none; }
+
+.files { margin-top: 3.5rem; } .files-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 2rem; margin-bottom: 1.1rem; } .files-head h2, .gasbox h2 { font-size: 2rem; }
+.fileactions { display: flex; gap: .5rem; align-items: center; white-space: nowrap; } .fileactions span { font-size: .9375rem; }
+.files pre { height: 34rem; } .rights { margin-top: 1rem; color: var(--mute); }
+.gasbox { margin-top: 3.5rem; } .gasbox h2 { margin-bottom: 1.1rem; } .gasbox > div { min-height: 7rem; } .gasbox dl { margin: 0 0 1rem; } .meter { display: grid; grid-template-columns: 6rem 1fr; align-items: center; margin-bottom: 2px; } .meter dd { margin: 0; display: flex; align-items: center; gap: .6rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gasbox .bar { display: block; height: 1.5rem; width: calc(var(--w) * .82); min-width: 3px; border-radius: 0 4px 4px 0; background: var(--live); } .gasbox .compiled { background: var(--compiled); } .again { margin-top: 1rem; } .again span { color: var(--mute); margin-left: 1rem; }
+
+@media (max-width: 70rem) { .banks { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 54rem) { .examples { grid-template-columns: 1fr 1fr; } .load-area { min-height: 34rem; } .hint { margin-left: 0 !important; } .import { margin-left: 0; } }
+@media (max-width: 40rem) {
+  .steps a, .steps li > span { flex-direction: column; gap: .2rem; padding-right: 0; font-size: .9375rem; background: none; align-items: flex-start; } .steps li:not(:last-child)::after { top: calc(1rem - 2px); }
+  .load .button { width: 100%; } .field.grow { flex-basis: 10rem; } .chip-head, .chip { padding-inline: .75rem; } .chip-head label { width: 100%; } .chip .package { height: 11rem; } .names span { font-size: .875rem; }
+  .pin { grid-template-columns: 2.75rem minmax(0, 1fr) 5.2rem 4.1rem 2.75rem; padding-block: .6rem; } .pin.heads { display: none; }
+  .pin .grip { grid-area: 1 / 1; } .pin > input:nth-of-type(1) { grid-area: 1 / 2; } .pin select { grid-area: 1 / 3; } .pin > input[type='number'] { grid-area: 1 / 4; } .pin .remove { grid-area: 1 / 5; }
+  .pin .leg { grid-area: 2 / 1; font-size: .8125rem; } .small-label { display: block; grid-area: 2 / 2; color: var(--mute); } .pin > output, .pin > .check, .pin > input[inputmode] { grid-area: 2 / 3 / auto / -1; } .pin-error { grid-area: 3 / 1 / auto / -1; }
+  .fileactions span { position: absolute; clip-path: inset(50%); } .files .code-top { flex-wrap: wrap; } .files .fileactions { padding: .5rem; } .files pre { height: 26rem; } .again span { display: block; margin: .5rem 0 0; }
+}

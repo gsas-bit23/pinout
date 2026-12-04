@@ -7,116 +7,224 @@
     <meta property="og:title" content="Call any TapeOut circuit from Solidity, by name" />
     <meta property="og:description" content="Name the pins. Get a typed, tested Solidity library." />
     <link rel="canonical" href="https://SITE_HOST/" />
+    <link rel="stylesheet" href="/landing.css" />
   </head>
-  <body class="cover-page">
-    <div class="cover">
-      <!-- @header -->
-      <section class="hero" aria-labelledby="title">
-        <div class="hero-copy">
-          <h1 id="title">Call any TapeOut circuit from Solidity, by name.</h1>
-          <div class="hero-side">
-            <p>Name the pins of a live X Layer circuit. Pinout writes a typed library and the Foundry tests that check it against mainnet.</p>
-            <a class="button" href="/app/">Open the generator</a>
-          </div>
-        </div>
-
-        <form class="bench" id="bench" aria-label="Try a live 16-bit adder">
-          <div class="side in">
-            <label class="lead"><span>a</span><input id="a" inputmode="numeric" maxlength="5" value="1200" autocomplete="off" /><i></i></label>
-            <label class="lead"><span>b</span><input id="b" inputmode="numeric" maxlength="5" value="345" autocomplete="off" /><i></i></label>
-          </div>
-          <div class="chip">
-            <p class="chip-name">16-bit adder<span>processor 39, circuit #13</span></p>
-            <dl>
-              <dt>By hand</dt>
-              <dd><code>cpu.eval(13, hex"<b id="bytes">b0045901</b>") → hex"<b id="reply">090600</b>"</code></dd>
-              <dt>With Pinout</dt>
-              <dd class="now"><code>Adder.eval(<wbr />Adder.Inputs({a: <b id="va">1200</b>, b: <b id="vb">345</b>})).sum</code></dd>
-            </dl>
-          </div>
-          <div class="side out">
-            <div class="lead"><i></i><output id="sum" for="a b">1545</output><span>sum</span></div>
-          </div>
-          <p class="status" id="status" role="status">Change a number to ask the circuit on X Layer.</p>
-        </form>
-      </section>
-    </div>
-
+  <body>
+    <!-- @header -->
     <main id="main">
-      <section class="sheet split">
-        <div>
-          <h2>Circuits speak in packed bytes</h2>
-          <p>
-            TapeOut circuits take bits, lowest first, squeezed into a byte string. Get one pin in the wrong place and the call still
-            succeeds. It just answers a different question.
-          </p>
-          <p>
-            Builders have <a href="https://github.com/TapeOutProtocol/TAPs/issues/44">reported exactly this</a>. Pinout does the packing
-            for you and gives every pin a name and a type.
-          </p>
-        </div>
-        <pre class="code" tabindex="0" aria-label="Generated Solidity"><code>struct Inputs {
-    uint16 a; // bits 0-15
-    uint16 b; // bits 16-31
-}
+      <section class="board hero" aria-labelledby="title">
+        <div class="wrap">
+          <div class="hero-copy">
+            <h1 id="title">Call any TapeOut circuit from Solidity, by name.</h1>
+            <div>
+              <p>Name the pins of a live X Layer circuit. Pinout writes a typed library and the Foundry tests that check it against mainnet.</p>
+              <a class="button" href="/app/">Open the generator</a>
+              <a class="text-link" href="#probe-title">Try a live circuit</a>
+            </div>
+          </div>
 
-struct Outputs {
-    uint24 sum; // bits 0-16
-}
+          <div class="call" id="call">
+            <p class="hand"><span>By hand</span><code>cpu.eval(13, hex"<b id="bytes"><i>ff</i><i>0f</i><i>59</i><i>01</i></b>")</code></p>
+            <p class="typed"><span>With Pinout</span><code><span class="seg">Adder.eval(</span><wbr /><span class="seg">Adder.Inputs({a: <b id="va">4095</b>, b: <b id="vb">345</b>})</span><wbr /><span class="seg">).sum</span></code></p>
+          </div>
 
-// asks the circuit on chain
-function eval(Inputs memory i)
-    internal view returns (Outputs memory o);
-
-// same logic, no external call
-function evalCompiled(Inputs memory i)
-    internal pure returns (Outputs memory o);</code></pre>
-      </section>
-
-      <section class="sheet">
-        <div class="intro">
-          <h2>Two ways to run the same circuit</h2>
-          <p>
-            Live mode calls the circuit and is the default. Compiled mode turns its gates into plain Solidity, for loops and hooks where a
-            live call won't fit.
-          </p>
-        </div>
-        <div class="scroll" tabindex="0" role="region" aria-label="Gas comparison">
-          <table class="gas">
-            <caption>Gas per call, measured on X Layer state at block @gas-block (@gas-date). Every sampled answer matched.</caption>
-            <thead><tr><th scope="col">Circuit</th><th scope="col">Live</th><th scope="col">Compiled</th><th scope="col">Less gas</th></tr></thead>
-            <tbody>
-<!-- @gas-rows -->
-            </tbody>
-          </table>
+          <form class="chip" id="bench" aria-label="Try the live 16-bit adder">
+            <div class="ports top-ports">
+              <label><span>a</span><input id="a" inputmode="numeric" maxlength="5" value="4095" autocomplete="off" aria-describedby="status" /><small>pins 0–15</small></label>
+              <label><span>b</span><input id="b" inputmode="numeric" maxlength="5" value="345" autocomplete="off" aria-describedby="status" /><small>pins 16–31</small></label>
+            </div>
+            <div class="tags in-tags" aria-hidden="true"><i>ff</i><i>0f</i><i>59</i><i>01</i></div>
+            <!-- @pins-in -->
+            <div class="package">
+              <canvas id="die" aria-hidden="true"></canvas>
+              <p class="etch">39-13<span>16-bit adder, 447 NAND</span></p>
+            </div>
+            <!-- @pins-out -->
+            <div class="tags out-tags" id="reply" aria-hidden="true"><i>58</i><i>11</i><i>00</i></div>
+            <div class="answer">
+              <p class="result"><span>sum</span><output id="sum" for="a b">4440</output></p>
+              <p class="status" id="status" role="status">Change a number to ask the circuit on X Layer.</p>
+              <button type="button" class="replay" id="replay" hidden>Replay</button>
+            </div>
+          </form>
         </div>
       </section>
 
-      <section class="sheet split">
-        <div>
-          <h2>You don't have to trust the generator</h2>
-          <p>
-            Each library comes with a Foundry test. It forks X Layer, runs the live circuit and the compiled code on the same inputs, and
-            fails if a single bit differs.
-          </p>
-          <p>Circuits with memory are stepped beat by beat, and circuits built from other circuits work too.</p>
+      <section class="sheet problem">
+        <div class="wrap">
+          <h2>One pin out of place, and the call still succeeds</h2>
+          <div>
+            <p>
+              TapeOut circuits take bits, lowest first, squeezed into a byte string. Mix up the order and nothing reverts. The circuit
+              just answers a different question.
+            </p>
+            <p>
+              At least 20 public repositories declare their own circuit interface by hand, and one builder
+              <a href="https://github.com/TapeOutProtocol/TAPs/issues/44">wrote up getting it wrong</a>. Pinout does the packing and
+              gives every pin a name and a type.
+            </p>
+          </div>
         </div>
-        <pre class="code" tabindex="0" aria-label="Foundry test run"><code>$ forge test --fork-url https://rpc.xlayer.tech
-
-[PASS] testFuzz_InputsRoundTrip(uint256)
-[PASS] testFuzz_OutputsRoundTrip(uint256)
-[PASS] test_compiledMatchesExpected()
-[PASS] test_compiledMatchesLive()
-[PASS] test_liveMatchesExpected()</code></pre>
       </section>
 
-      <section class="sheet last">
-        <h2>Start with a circuit you know</h2>
-        <a class="button" href="/app/">Open the generator</a>
-        <p>Prefer a terminal? <code>npx github:gsas-bit23/pinout inspect 39 13</code></p>
+      <section class="sheet how" id="how" aria-labelledby="how-title">
+        <div class="wrap">
+          <h2 id="how-title">From circuit number to tested code</h2>
+          <ol class="line">
+            <li>
+              <div class="fig read" aria-hidden="true"><p>circuitInfo(13)</p><dl><dt>in</dt><dd>32</dd><dt>out</dt><dd>17</dd><dt>gates</dt><dd>447</dd></dl><p class="raw">00000002000002000000220000020000002300002300000002000012000000250000250000</p></div>
+              <h3>Read the live circuit</h3>
+              <p>Give Pinout a processor and a circuit id. It reads the netlist straight from X Layer.</p>
+            </li>
+            <li>
+              <div class="fig name" aria-hidden="true"><div class="mini-pins"></div><div class="brackets"><span>a<small>uint16</small></span><span>b<small>uint16</small></span></div></div>
+              <h3>Name the pins</h3>
+              <p>Group bits into numbers and flags. Type values in and watch the outputs until they make sense.</p>
+            </li>
+            <li>
+              <div class="fig files" aria-hidden="true"><p>Adder16Pinout.sol<i></i><i></i><i></i></p><p>Adder16Pinout.t.sol<i></i><i></i><i></i></p></div>
+              <h3>Generate the Solidity</h3>
+              <p>You get a typed library, its Foundry test and a <code>pins.json</code> to reuse or share.</p>
+            </li>
+            <li>
+              <div class="fig verify" aria-hidden="true"><dl><dt>live</dt><dd>4440</dd><dt>compiled</dt><dd>4440</dd><dt>expected</dt><dd>4440</dd></dl><p>[PASS] test_compiledMatchesLive()</p></div>
+              <h3>Verify against mainnet</h3>
+              <p>The test forks X Layer, runs all three answers on the same inputs and fails if one bit differs.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="board try" aria-labelledby="probe-title">
+        <div class="wrap">
+          <div class="try-copy">
+            <h2 id="probe-title">Flip the pins of a real circuit</h2>
+            <p>
+              This seven-segment decoder lives on X Layer. Its 93 gates are drawn from the on-chain netlist and run here in your browser.
+              Gold means 1.
+            </p>
+            <dl class="readout">
+              <dt>You send</dt><dd><code>hex"<span id="probe-in">00</span>"</code></dd>
+              <dt>It replies</dt><dd><code>hex"<span id="probe-out">3f</span>"</code></dd>
+              <dt>Which means</dt><dd><output id="probe-says" aria-live="polite">digit 0 lights a, b, c, d, e, f</output></dd>
+            </dl>
+            <p class="check"><button type="button" class="button ghost" id="probe-check">Check with X Layer</button><span role="status" id="probe-status"></span></p>
+          </div>
+          <!-- @probe -->
+        </div>
+      </section>
+
+      <section class="sheet gas" id="gas" aria-labelledby="gas-title">
+        <div class="wrap">
+          <div class="gas-head">
+            <h2 id="gas-title">The same answer for about 50 times less gas</h2>
+            <p>
+              Live mode calls the circuit and is the default. Compiled mode turns its gates into plain Solidity, for loops and hooks where
+              a live call won't fit.
+            </p>
+          </div>
+          <figure class="chart" id="chart" data-scale="lin">
+            <div class="chart-bar">
+              <p class="legend"><span class="live">Live</span><span class="compiled">Compiled</span>gas per call</p>
+              <fieldset><legend class="sr">Scale</legend><label><input type="radio" name="scale" value="lin" checked /><span>Linear</span></label><label><input type="radio" name="scale" value="log" /><span>Log</span></label></fieldset>
+            </div>
+            <!-- @gas-chart -->
+            <figcaption>
+              <span id="gas-caption">Measured on X Layer block @gas-block (@gas-date). Every sampled answer matched.</span>
+              <button type="button" class="text-link" id="remeasure">Measure again now</button>
+            </figcaption>
+          </figure>
+          <details class="as-table"><summary>Show the numbers as a table</summary><div class="scroll" tabindex="0" role="region" aria-label="Gas table"><!-- @gas-table --></div></details>
+        </div>
+      </section>
+
+      <section class="dark code-section" aria-labelledby="code-title">
+        <div class="wrap">
+          <div>
+            <h2 id="code-title">What you get</h2>
+            <p>Ordinary Solidity you can read before you ship it. These are the real files for the 16-bit adder, shortened to fit.</p>
+            <p>Copy gives you the whole file.</p>
+          </div>
+          <div class="code-panel" id="code"><!-- @code --></div>
+        </div>
+      </section>
+
+      <section class="sheet uses" id="uses" aria-labelledby="uses-title">
+        <div class="wrap">
+          <h2 id="uses-title">Where it earns its place</h2>
+          <ul>
+            <li>
+              <h3>Policy gates</h3>
+              <p>Put the access rule in a circuit anyone can inspect, then read its verdict as a <code>bool</code>.</p>
+              <pre tabindex="0" role="group" aria-label="Policy gate example"><code><!-- @use require(Gate.eval(Gate.Inputs({member: m, paused: p})).allow); --></code></pre>
+            </li>
+            <li>
+              <h3>Rate limiters</h3>
+              <p>LATCH circuits remember. Keep one word of state and step it. The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter">example vault</a> allows 3 withdrawals per window.</p>
+              <pre tabindex="0" role="group" aria-label="Rate limiter example"><code><!-- @use (state, o) = RateLimiter.stepCompiled(state, i); --></code></pre>
+            </li>
+            <li>
+              <h3>Games and rules engines</h3>
+              <p>Let players read the rules as gates, and call them with named moves instead of bit positions.</p>
+              <pre tabindex="0" role="group" aria-label="Game example"><code><!-- @use bool win = Rules.eval(Rules.Inputs({x: x, o: o})).win; --></code></pre>
+            </li>
+            <li>
+              <h3>Swap hooks</h3>
+              <p>A live call can cost a million gas. The compiled copy of the same adder costs 20,043.</p>
+              <pre tabindex="0" role="group" aria-label="Swap hook example"><code><!-- @use uint8 tier = Fee.evalCompiled(Fee.Inputs({vol: v})).tier; --></code></pre>
+            </li>
+            <li>
+              <h3>Audits and CI</h3>
+              <p>Run the generated test on every commit. It fails the day your code and the live circuit disagree.</p>
+              <pre tabindex="0" role="group" aria-label="CI example"><code>forge test --fork-url https://rpc.xlayer.tech</code></pre>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="sheet ratings" aria-labelledby="ratings-title">
+        <div class="wrap">
+          <h2 id="ratings-title">You don't have to trust the generator</h2>
+          <div class="scroll" tabindex="0" role="region" aria-label="Test results">
+            <table class="data">
+              <caption>Test results</caption>
+              <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Vitest: evaluator, generator, web app</th><td>@vitest of @vitest pass</td></tr>
+                <tr><th scope="row">Foundry tests on an X Layer fork</th><td>@foundry of @foundry pass</td></tr>
+                <tr><th scope="row">Circuits compared with mainnet</th><td>@live-circuits</td></tr>
+                <tr><th scope="row">Official TAP-02 vectors</th><td>All pass</td></tr>
+                <tr><th scope="row">Third-party audit</th><td>None yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Absolute maximum ratings">
+            <table class="data">
+              <caption>Absolute maximum ratings</caption>
+              <thead><tr><th scope="col">Parameter</th><th scope="col">Maximum</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Inputs, outputs and state</th><td>256 bits each</td></tr>
+                <tr><th scope="row">Compiled mode</th><td>1,000 gates</td></tr>
+                <tr><th scope="row">Live mode</th><td>50,000 gates</td></tr>
+                <tr><th scope="row">Wallet connections</th><td>0</td></tr>
+                <tr><th scope="row">Transactions sent by this site</th><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="board last" aria-labelledby="last-title">
+        <div class="wrap">
+          <h2 id="last-title">Start with a circuit you know</h2>
+          <div>
+            <a class="button" href="/app/">Open the generator</a>
+            <p>Prefer a terminal? <code>npx github:gsas-bit23/pinout inspect 39 13</code></p>
+          </div>
+        </div>
       </section>
     </main>
     <!-- @footer -->
-    <script type="module" src="/bench.ts"></script>
+    <script type="module" src="/landing.ts"></script>
   </body>
 </html>

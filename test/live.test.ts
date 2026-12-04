@@ -2,6 +2,7 @@
 import solc from 'solc'
 import { multicall, readContract } from 'viem/actions'
 import { describe, expect, it } from 'vitest'
+import saved from '../data/netlists.json'
 import { circuitsAbi, evaluate, harnessSource, loadCircuit, makeClient, measureGas, packBits, solcBytecode, solcJson, unpackBits, defaultProfile } from '../src/core/index.ts'
 
 const client = makeClient()
@@ -44,6 +45,10 @@ describe.skipIf(process.env.PINOUT_OFFLINE)('X Layer mainnet', () => {
     const r = await measureGas(client, flat, solcBytecode(solc.compile(solcJson(h)), h.contract))
     expect(r.matches).toBe(r.samples)
     expect(r.liveGas).toBeGreaterThan(20 * r.compiledGas!)
+  })
+
+  it('the netlists drawn on the landing page are the ones on chain', async () => {
+    for (const s of Object.values(saved)) expect((await loadCircuit(client, s.processor, s.id)).netlist).toBe(s.netlist)
   })
 
   it('explains a missing circuit and a missing processor', async () => {

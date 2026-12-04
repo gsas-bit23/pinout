@@ -2,6 +2,8 @@
 
 **Call any TapeOut circuit on X Layer from Solidity, by name.**
 
+![Pinout turns cpu.eval with packed hex bytes into one typed line of Solidity](public/og.png)
+
 [Open the generator](https://pinout-one.vercel.app/app/) · [Docs](https://pinout-one.vercel.app/docs/)
 
 TapeOut circuits take and return packed bytes. Put one pin in the wrong place and the call still succeeds, with the wrong answer. Builders have [reported exactly this](https://github.com/TapeOutProtocol/TAPs/issues/44).

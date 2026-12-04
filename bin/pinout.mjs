@@ -5865,8 +5865,8 @@ var init_localBatchGatewayRequest = __esm({
 });
 
 // node_modules/viem/_esm/utils/internal/http.js
-function anySignal(signals) {
-  const signals_ = signals.filter((signal) => !!signal);
+function anySignal(signals2) {
+  const signals_ = signals2.filter((signal) => !!signal);
   if (signals_.length < 2)
     return { signal: signals_[0] ?? null, cleanup: () => {
     } };
@@ -6264,22 +6264,22 @@ function decodeNetlist(netlist, nIn, nOut) {
   };
   const u24 = (p) => b[p] << 16 | b[p + 1] << 8 | b[p + 2];
   const elements = [];
-  let signals = 2 + nIn;
+  let signals2 = 2 + nIn;
   for (let p = 0; p < b.length; ) {
     const op = b[p];
     const back = (s) => {
-      if (s >= signals) throw new NetlistError(`${op === 2 ? "REF" : "NAND"}: future signal`);
+      if (s >= signals2) throw new NetlistError(`${op === 2 ? "REF" : "NAND"}: future signal`);
       return s;
     };
     if (op === 0) {
       need(p + 7);
       elements.push({ op: "NAND", a: back(u24(p + 1)), b: back(u24(p + 4)) });
-      signals += 1;
+      signals2 += 1;
       p += 7;
     } else if (op === 1) {
       need(p + 4);
       elements.push({ op: "LATCH", d: u24(p + 1) });
-      signals += 1;
+      signals2 += 1;
       p += 4;
     } else if (op === 2) {
       need(p + 31);
@@ -6290,13 +6290,13 @@ function decodeNetlist(netlist, nIn, nOut) {
       const id = BigInt(bytesToHex(b.slice(p + 21, p + 29)));
       const ins = Array.from({ length: nIns }, (_, i) => back(u24(p + 31 + 3 * i)));
       elements.push({ op: "REF", cpu, id, ins, nOuts });
-      signals += nOuts;
+      signals2 += nOuts;
       p += 31 + 3 * nIns;
     } else throw new NetlistError("bad opcode");
   }
-  if (2 + nIn + nOut > signals) throw new NetlistError("too few signals for outputs");
+  if (2 + nIn + nOut > signals2) throw new NetlistError("too few signals for outputs");
   for (const e of elements)
-    if (e.op === "LATCH" && e.d >= signals) throw new NetlistError("LATCH d out of range");
+    if (e.op === "LATCH" && e.d >= signals2) throw new NetlistError("LATCH d out of range");
   return { nIn, nOut, elements };
 }
 function refsOf(c) {
@@ -6340,13 +6340,17 @@ function flatten(top, refs = /* @__PURE__ */ new Map()) {
   const outputs = inline(top, Array.from({ length: top.nIn }, (_, i) => 2 + i), 0);
   return { nIn: top.nIn, nOut: top.nOut, nState: latchD.length, gates, latchD, outputs, counts };
 }
-function evaluate(c, inputs, state = 0n) {
+function signals(c, inputs, state = 0n) {
   const s = new Uint8Array(2 + c.nIn + c.gates.length);
   s[1] = 1;
   for (let i = 0; i < c.nIn; i++) s[2 + i] = Number(inputs >> BigInt(i) & 1n);
   let k = 2 + c.nIn;
   for (const g of c.gates)
     s[k++] = g.op === "NAND" ? 1 - (s[g.a] & s[g.b]) : Number(state >> BigInt(g.state) & 1n);
+  return s;
+}
+function evaluate(c, inputs, state = 0n) {
+  const s = signals(c, inputs, state);
   const gather = (nodes) => nodes.reduce((v, n, i) => s[n] ? v | 1n << BigInt(i) : v, 0n);
   return { outputs: gather(c.outputs), state: gather(c.latchD) };
 }

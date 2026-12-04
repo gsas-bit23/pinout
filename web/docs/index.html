@@ -9,8 +9,10 @@
     <link rel="canonical" href="https://SITE_HOST/docs/" />
   </head>
   <body>
-    <div class="cover"><!-- @header --></div>
-    <div class="sheet docs">
+    <!-- @header -->
+    <main id="main">
+    <div class="board docs-head"><div class="wrap"><h1>Using Pinout</h1><p>Pinout reads a TapeOut circuit from X Layer, lets you name its pins, and writes Solidity that calls it with ordinary values.</p></div></div>
+    <div class="wrap docs">
       <nav aria-label="On this page">
         <ul>
           <li><a href="#start">Quick start</a></li>
@@ -24,10 +26,7 @@
           <li><a href="#safety">Safety</a></li>
         </ul>
       </nav>
-      <main id="main">
-        <h1>Using Pinout</h1>
-        <p>Pinout reads a TapeOut circuit from X Layer, lets you name its pins, and writes Solidity that calls it with ordinary values.</p>
-
+      <article>
         <h2 id="start">Quick start</h2>
         <ol>
           <li>Open the <a href="/app/">generator</a> and enter a processor number and circuit id, or pick an example.</li>
@@ -35,22 +34,22 @@
           <li>Download the library and its test into your Foundry project.</li>
           <li>Run the test against mainnet state:</li>
         </ol>
-        <pre class="code" tabindex="0"><code>forge test --fork-url https://rpc.xlayer.tech</code></pre>
+        <pre data-lang="sh"><code>forge test --fork-url https://rpc.xlayer.tech</code></pre>
         <p>Then call the circuit:</p>
-        <pre class="code" tabindex="0"><code>import {Adder16Pinout} from "./Adder16Pinout.sol";
+        <pre data-lang="sol"><code>import {Adder16Pinout} from "./Adder16Pinout.sol";
 
 uint24 sum = Adder16Pinout.eval(Adder16Pinout.Inputs({a: 1200, b: 345})).sum;</code></pre>
 
         <h2 id="cli">Command line</h2>
         <p>Node 20 or newer. Nothing to install first.</p>
-        <pre class="code" tabindex="0"><code>npx github:gsas-bit23/pinout inspect 39 13
+        <pre data-lang="sh"><code>npx github:gsas-bit23/pinout inspect 39 13
 npx github:gsas-bit23/pinout gen 39 13 --name Adder16 --out ./src/adder
 npx github:gsas-bit23/pinout gas 39 13</code></pre>
         <p>Add <code>--profile pins.json</code> to use your own pin names. For a circuit that isn't taped out yet, use <code>--netlist circuit.json</code>.</p>
 
         <h2 id="modes">Live or compiled</h2>
         <div class="scroll" tabindex="0" role="region" aria-label="Mode comparison">
-          <table>
+          <table class="data">
             <thead><tr><th scope="col">Mode</th><th scope="col">Use it when</th><th scope="col">What you give up</th></tr></thead>
             <tbody>
               <tr><th scope="row">Live<br /><code>eval</code>, <code>step</code></th><td>You want the circuit itself to decide. This is the default.</td><td>Gas: roughly 2,300 per gate.</td></tr>
@@ -62,7 +61,7 @@ npx github:gsas-bit23/pinout gas 39 13</code></pre>
 
         <h2 id="memory">Circuits with memory</h2>
         <p>A circuit with latches needs its previous state. Keep one <code>uint256</code> in your contract, starting at 0, and pass it in each time.</p>
-        <pre class="code" tabindex="0"><code>(uint256 newState, RateLimiterPinout.Outputs memory o) =
+        <pre data-lang="sol"><code>(uint256 newState, RateLimiterPinout.Outputs memory o) =
     RateLimiterPinout.stepCompiled(state, RateLimiterPinout.Inputs({call: true, newWindow: false}));
 require(o.allow);
 state = newState;</code></pre>
@@ -70,7 +69,7 @@ state = newState;</code></pre>
 
         <h2 id="profile">Pin profiles</h2>
         <p>Your names are saved as <code>pins.json</code>. The format follows the proposal in <a href="https://github.com/TapeOutProtocol/TAPs/issues/44">TAPs issue #44</a>.</p>
-        <pre class="code" tabindex="0"><code>{
+        <pre data-lang="json"><code>{
   "name": "Adder16",
   "circuit": {
     "chainId": 196,
@@ -116,8 +115,10 @@ state = newState;</code></pre>
           <li>Compiled mode copies a circuit's logic. If someone else designed it, check that you may reuse it.</li>
           <li>Run the generated test before you deploy. The output has not been audited.</li>
         </ul>
-      </main>
+      </article>
     </div>
+    </main>
     <!-- @footer -->
+    <script type="module" src="/docs.ts"></script>
   </body>
 </html>

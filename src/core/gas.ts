@@ -77,7 +77,7 @@ export function solcBytecode(output: string, contract: string): Hex {
   return `0x${o.contracts['Harness.sol'][contract].evm.deployedBytecode.object}`
 }
 
-export async function measureGas(client: Client, c: FlatCircuit, harness: Hex): Promise<GasReport> {
+export async function measureGas(client: Client, c: { gates: { length: number } }, harness: Hex): Promise<GasReport> {
   const compiled = c.gates.length <= 1000
   // A live call costs roughly 2,400 gas per gate; stay inside the node's eth_call gas cap.
   const samples = compiled ? Math.max(1, Math.min(16, Math.floor(35_000_000 / (c.gates.length * 2600 + 60_000)))) : 1

@@ -3,36 +3,44 @@ import { resolve } from 'node:path'
 import preact from '@preact/preset-vite'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { highlight } from './web/highlight.ts'
+import { codeTabs, gasChart, gasTable, n, pins, probe, samples } from './web/parts.ts'
 
 const read = (p: string) => readFileSync(resolve(import.meta.dirname, p), 'utf8')
-const n = (x: number) => x.toLocaleString('en')
 
-/** Fills shared page parts and the measured gas table into the static HTML. */
+/** Fills shared page parts, measured numbers and highlighted code into the static HTML. */
 function partials(): Plugin {
-  const gasRows = () =>
-    JSON.parse(read('data/gas.json'))
-      .rows.map(
-        (r: any) => `<tr>
-  <th scope="row"><a href="/app/?p=${r.processor}&amp;c=${r.circuitId}">${r.title}</a><span class="gates">${n(r.gates)} gates</span></th>
-  <td><span class="bar live" style="--w:100%"></span>${n(r.live)}</td>
-  <td><span class="bar compiled" style="--w:${((100 * r.compiled) / r.live).toFixed(2)}%"></span>${n(r.compiled)}</td>
-  <td class="ratio">${Math.round(r.live / r.compiled)}×</td>
-</tr>`,
-      )
-      .join('\n')
+  const json = (p: string) => JSON.parse(read(p))
   return {
     name: 'partials',
     transformIndexHtml: {
       order: 'pre',
-      handler: (html) =>
-        html
-          .replace('<!-- @head -->', () => read('web/partials/head.html'))
-          .replace('<!-- @header -->', () => read('web/partials/header.html'))
-          .replace('<!-- @footer -->', () => read('web/partials/footer.html'))
-          .replace('<!-- @gas-rows -->', gasRows)
+      handler(html) {
+        const gas = json('data/gas.json')
+        const checks = json('data/checks.json')
+        const fill: Record<string, () => string> = {
+          head: () => read('web/partials/head.html'),
+          header: () => read('web/partials/header.html'),
+          footer: () => read('web/partials/footer.html'),
+          'pins-in': () => pins(32, 0x01590fffn, '32 input pins'),
+          'pins-out': () => pins(17, 4440n, '17 output pins'),
+          probe,
+          'gas-chart': () => gasChart(gas.rows),
+          'gas-table': () => gasTable(gas.rows),
+          code: () => codeTabs(samples(read)),
+        }
+        return html
+          .replace(/<!-- @([a-z-]+) -->/g, (m, key) => fill[key]?.() ?? m)
+          .replace(/<!-- @use (.+?) -->/g, (_, code) => highlight(code, 'sol'))
+          .replace(/<pre data-lang="(\w+)"><code>([\s\S]*?)<\/code><\/pre>/g, (_, lang, code) => `<div class="snippet"><pre tabindex="0"><code>${highlight(code, lang)}</code></pre></div>`)
           .replaceAll('SITE_HOST', 'pinout-one.vercel.app')
-          .replaceAll('@gas-date', () => JSON.parse(read('data/gas.json')).date)
-          .replaceAll('@gas-block', () => n(JSON.parse(read('data/gas.json')).block)),
+          .replaceAll('@gas-date', gas.date)
+          .replaceAll('@gas-block', n(gas.block))
+          .replaceAll('@vitest', checks.vitest)
+          .replaceAll('@foundry', checks.foundry)
+          .replaceAll('@live-circuits', checks.liveCircuits)
+          .replaceAll('@version', json('package.json').version)
+      },
     },
   }
 }

@@ -146,14 +146,20 @@ export function flatten(top: Circuit, refs: RefMap = new Map()): FlatCircuit {
   return { nIn: top.nIn, nOut: top.nOut, nState: latchD.length, gates, latchD, outputs, counts }
 }
 
-/** One beat. Vectors are integers whose bit i is pin i, which is TAP-02's LSB-first packing. */
-export function evaluate(c: FlatCircuit, inputs: bigint, state = 0n): { outputs: bigint; state: bigint } {
+/** Value of every node (constants, inputs, then gates) for one beat. */
+export function signals(c: FlatCircuit, inputs: bigint, state = 0n): Uint8Array {
   const s = new Uint8Array(2 + c.nIn + c.gates.length)
   s[1] = 1
   for (let i = 0; i < c.nIn; i++) s[2 + i] = Number((inputs >> BigInt(i)) & 1n)
   let k = 2 + c.nIn
   for (const g of c.gates)
     s[k++] = g.op === 'NAND' ? 1 - (s[g.a]! & s[g.b]!) : Number((state >> BigInt(g.state)) & 1n)
+  return s
+}
+
+/** One beat. Vectors are integers whose bit i is pin i, which is TAP-02's LSB-first packing. */
+export function evaluate(c: FlatCircuit, inputs: bigint, state = 0n): { outputs: bigint; state: bigint } {
+  const s = signals(c, inputs, state)
   const gather = (nodes: number[]) => nodes.reduce((v, n, i) => (s[n] ? v | (1n << BigInt(i)) : v), 0n)
   return { outputs: gather(c.outputs), state: gather(c.latchD) }
 }
