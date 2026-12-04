@@ -70,6 +70,15 @@ it('steps a circuit with memory', async () => {
   expect(screen.getByText('Memory').querySelector('output')!.textContent).toBe('2')
 })
 
+it('opens our taped-out circuit from a link, with its pin names and memory', async () => {
+  const processor = '0x60918C204F3c94630D3D793738Fc36293c8405D6'
+  const linked = async () => ({ ...make(limiter.netlist, 2, 3, 1023n), processor }) as never
+  render(<App load={linked} measure={measure} initial={{ processor: '222', circuitId: '1023' }} />)
+  expect(((await screen.findByLabelText('Input 2 name')) as HTMLInputElement).value).toBe('newWindow')
+  expect(screen.getByText('Memory').textContent).toBe('Memory used0')
+  expect(code()).toContain('CIRCUIT_ID = 1023')
+})
+
 it('measures gas on request', async () => {
   const user = await open('5')
   await user.click(await screen.findByRole('button', { name: 'Measure gas on X Layer' }))

@@ -7,13 +7,17 @@ import { movePin } from '../web/app/App.tsx'
 import { mountGas, showRow } from '../web/gas.ts'
 import { mountHero } from '../web/hero.ts'
 import { highlight } from '../web/highlight.ts'
-import { codeTabs, gasChart, gasTable, pins, probe, samples } from '../web/parts.ts'
+import { codeTabs, gasChart, gasTable, pins, probe, samples, tapeoutTable } from '../web/parts.ts'
+import { mountLimiter } from '../web/limiter.ts'
 import { mountProbe } from '../web/probe.ts'
 import { wireTabs } from '../web/tabs.ts'
 
 const gas = JSON.parse(readFileSync('data/gas.json', 'utf8'))
 const page = readFileSync('web/index.html', 'utf8')
   .replace('<!-- @probe -->', probe)
+  .replace('<!-- @limiter-in -->', () => pins(2, 0n, '2 input pins'))
+  .replace('<!-- @limiter-out -->', () => pins(3, 6n, '3 output pins'))
+  .replace('<!-- @tapeout -->', () => tapeoutTable(JSON.parse(readFileSync('deployments/xlayer.json', 'utf8'))))
   .replace('<!-- @pins-in -->', () => pins(32, 0n, '32 input pins'))
   .replace('<!-- @pins-out -->', () => pins(17, 0n, '17 output pins'))
   .replace('<!-- @gas-chart -->', () => gasChart(gas.rows))
@@ -41,6 +45,13 @@ it('flips a pin of the live circuit and shows the named outputs', async () => {
   await flush()
   expect(ask).toHaveBeenCalledWith(5, '04')
   expect($('#probe-status').textContent).toMatch(/Same answer/)
+})
+
+it('refuses the fourth withdrawal until a new window starts', () => {
+  mountLimiter(saved.limiter)
+  const said = ['call', 'call', 'call', 'call', 'reset', 'call'].map((b) => ($(`#limiter-${b}`).click(), $('#limiter-says').textContent))
+  expect(said).toEqual(['Allowed, 2 left.', 'Allowed, 1 left.', 'Allowed, 0 left.', 'Refused until a new window starts.', 'New window, 3 left.', 'Allowed, 2 left.'])
+  expect($('#limiter-used').textContent).toBe('1')
 })
 
 it('explains a pin when it is focused', () => {

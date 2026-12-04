@@ -95,6 +95,36 @@ export const pins = (count: number, value: bigint, label: string) =>
     return `<rect x="${(i * w + w * 0.2).toFixed(3)}%" width="${(w * 0.6).toFixed(3)}%" height="100%"${(value >> BigInt(i)) & 1n ? ' class="on"' : ''}/>`
   }).join('')}</svg>`
 
+export interface Tapeout {
+  processor: string
+  processorNumber: number
+  circuitId: string
+  mintNandTx: string
+  mintLatchTx: string
+  tapeoutTx: string
+  vault: string
+  vaultTx: string
+  totalCostOkb: string
+}
+
+/** What is on X Layer mainnet, linked to the block explorer. */
+export function tapeoutTable(t: Tapeout) {
+  const link = (kind: 'tx' | 'address', hash: string) =>
+    `<a href="https://www.oklink.com/xlayer/${kind}/${hash}"><code>${hash.slice(0, 8)}…${hash.slice(-6)}</code></a>`
+  const rows = [
+    [`Processor ${t.processorNumber}`, link('address', t.processor)],
+    ['Mint 24 NAND', link('tx', t.mintNandTx)],
+    ['Mint 2 LATCH', link('tx', t.mintLatchTx)],
+    [`Tape out circuit #${t.circuitId}`, link('tx', t.tapeoutTx)],
+    ['Deploy the vault', link('tx', t.vaultTx)],
+    ['Vault contract', link('address', t.vault)],
+    ['Total cost', `${t.totalCostOkb} OKB`],
+  ]
+  return `<table class="data"><caption>On the block explorer</caption><tbody>${rows
+    .map(([name, v]) => `<tr><th scope="row">${name}</th><td>${v}</td></tr>`)
+    .join('')}</tbody></table>`
+}
+
 const SEGMENTS = {
   a: 'M14 8h32l-6 7H20z', b: 'M49 11v34l-4 4-5-5V18z', c: 'M49 55v34l-9-7V56l5-5z', d: 'M14 92h32l-6-7H20z',
   e: 'M11 55v34l9-7V56l-5-5z', f: 'M11 11v34l4 4 5-5V18z', g: 'M17 50l4-4h18l4 4-4 4H21z',

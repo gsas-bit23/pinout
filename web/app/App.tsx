@@ -386,7 +386,7 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
           </label>
           {c.nState > 0 && (
             <div class="memory">
-              <p>Memory <output>{state.toString()}</output></p>
+              <p>Memory {profile.state.length ? profile.state.map((p) => <><span>{p.name}</span><output>{value(state, p).toString()}</output></>) : <output>{state.toString()}</output>}</p>
               <button type="button" class="button ghost" onClick={() => setState(result.state)}>Next beat</button>
               <button type="button" class="button ghost" onClick={() => setState(0n)}>Reset</button>
             </div>

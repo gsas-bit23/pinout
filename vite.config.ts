@@ -4,7 +4,7 @@ import preact from '@preact/preset-vite'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { highlight } from './web/highlight.ts'
-import { codeTabs, gasChart, gasTable, n, pins, probe, samples } from './web/parts.ts'
+import { codeTabs, gasChart, gasTable, n, pins, probe, samples, tapeoutTable } from './web/parts.ts'
 
 const read = (p: string) => readFileSync(resolve(import.meta.dirname, p), 'utf8')
 
@@ -25,6 +25,9 @@ function partials(): Plugin {
           'pins-in': () => pins(32, 0x01590fffn, '32 input pins'),
           'pins-out': () => pins(17, 4440n, '17 output pins'),
           probe,
+          'limiter-in': () => pins(2, 0n, '2 input pins: call and newWindow'),
+          'limiter-out': () => pins(3, 6n, '3 output pins: allow and remaining'),
+          tapeout: () => tapeoutTable(json('deployments/xlayer.json')),
           'gas-chart': () => gasChart(gas.rows),
           'gas-table': () => gasTable(gas.rows),
           code: () => codeTabs(samples(read)),

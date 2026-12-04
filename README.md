@@ -19,6 +19,33 @@ import {Adder16Pinout as Adder} from "./Adder16Pinout.sol";
 uint24 sum = Adder.eval(Adder.Inputs({a: 1200, b: 345})).sum; // 1545
 ```
 
+## Live on X Layer mainnet
+
+We taped out our own circuit with this repo: a rate limiter that allows 3 calls per window, and a vault that uses it.
+[Load it in the generator](https://pinout-one.vercel.app/app/?p=222&c=1023).
+
+| What | Where |
+|---|---|
+| Circuit | **#1023** on processor 222, 24 NAND + 2 LATCH |
+| Processor | [`0x60918C204F3c94630D3D793738Fc36293c8405D6`](https://www.oklink.com/xlayer/address/0x60918C204F3c94630D3D793738Fc36293c8405D6) |
+| Vault | [`0xf6e38ad3f6960090f81ec0da9873b90fa71be4c7`](https://www.oklink.com/xlayer/address/0xf6e38ad3f6960090f81ec0da9873b90fa71be4c7) |
+| Mint 24 NAND | [`0xdfff9404ce5931b884208c72ce5fa2568aa00452a42ddb6332775c55f9599aa9`](https://www.oklink.com/xlayer/tx/0xdfff9404ce5931b884208c72ce5fa2568aa00452a42ddb6332775c55f9599aa9) |
+| Mint 2 LATCH | [`0xab0e4699baf736387c2e0ddb1d31adbeed863442ab1b72d1215c1a2db234d2ba`](https://www.oklink.com/xlayer/tx/0xab0e4699baf736387c2e0ddb1d31adbeed863442ab1b72d1215c1a2db234d2ba) |
+| Tape-out | [`0xae8543cf47b7137020cc258e7db45d5cf192f180b289e4bef3f4d6fcf4002cb5`](https://www.oklink.com/xlayer/tx/0xae8543cf47b7137020cc258e7db45d5cf192f180b289e4bef3f4d6fcf4002cb5) |
+| Vault deployment | [`0xb47ba15e78fda7da6894e786d0adf1fcb1c030eb929bebfae90a0426662cc8cd`](https://www.oklink.com/xlayer/tx/0xb47ba15e78fda7da6894e786d0adf1fcb1c030eb929bebfae90a0426662cc8cd) |
+| Total cost | 0.002695 OKB, including fees and gas |
+
+Check it yourself. Nothing here needs a wallet:
+
+```sh
+npx github:gsas-bit23/pinout inspect 222 1023
+# in a clone of this repo: the generated library and the deployed vault, on a mainnet fork
+forge test --match-path "examples/rate-limiter-live/*" --fork-url https://rpc.xlayer.tech
+```
+
+The [generated library and its tests](examples/rate-limiter-live) came from `pinout gen 222 1023`. `npm test` also checks that the vault's on-chain bytecode matches [its source](examples/rate-limiter/RateLimitedVault.sol).
+To tape out your own copy, see [the scripts below](#example-a-rate-limited-vault).
+
 ## Quick start
 
 **In the browser:** open the [generator](https://pinout-one.vercel.app/app/), pick an example or enter a processor and circuit id, name the pins, download the files. No wallet needed.
@@ -43,6 +70,7 @@ npx github:gsas-bit23/pinout gas 39 13
 | Seven-segment decoder (39 #5) | 93 | 242,893 | 4,528 | 54× |
 | 8 × 8-bit multiplier (39 #12) | 652 | 1,509,389 | 25,236 | 60× |
 | 16-bit adder (39 #13) | 447 | 1,054,725 | 20,043 | 53× |
+| Rate limiter (222 #1023) | 26 | 92,404 | 1,304 | 71× |
 | Counter with memory (0 #4) | 10 | 95,243 | 480 | 198× |
 
 Measured on X Layer state with `node scripts/measure-examples.mjs`. Every sampled answer matched. Gas is cheap on X Layer, so the point of compiled mode is fitting inside gas limits, not saving money.
@@ -61,7 +89,7 @@ forge test --fork-url https://rpc.xlayer.tech   # generated libraries against li
 
 ## Example: a rate-limited vault
 
-[`examples/rate-limiter`](examples/rate-limiter) is an original circuit of 24 NAND and 2 LATCH that allows 3 calls per window. [`RateLimitedVault.sol`](examples/rate-limiter/RateLimitedVault.sol) uses it to limit withdrawals, in both modes, with one shared counter. Its tests mint, tape out and use the circuit on a local fork.
+[`examples/rate-limiter`](examples/rate-limiter) is an original circuit of 24 NAND and 2 LATCH that allows 3 calls per window. [`RateLimitedVault.sol`](examples/rate-limiter/RateLimitedVault.sol) uses it to limit withdrawals, in both modes, with one shared counter. Its tests mint, tape out and use the circuit on a local fork. This is the circuit that is [live on mainnet](#live-on-x-layer-mainnet).
 
 The mainnet scripts **simulate by default** and print the cost, about 0.0027 OKB in total:
 
@@ -71,6 +99,8 @@ node scripts/deploy-example.mjs
 ```
 
 Sending real transactions needs all three of `--broadcast`, `CONFIRM_MAINNET=yes` and `PINOUT_WALLET` (a key file kept outside the repo). The scripts stop if a fee has risen or the gas price is above 0.05 gwei.
+
+`deployments/xlayer.json` records our tape-out, and the scripts will not repeat it. Remove that file to tape out your own.
 
 ## Limits
 

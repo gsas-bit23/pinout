@@ -95,6 +95,37 @@
         </div>
       </section>
 
+      <section class="sheet taped" id="live" aria-labelledby="live-title">
+        <div class="wrap">
+          <div class="gas-head">
+            <h2 id="live-title">Taped out on X&nbsp;Layer: circuit&nbsp;#1023</h2>
+            <div>
+              <p>
+                We designed this rate limiter, minted its 26 transistors and taped it out on mainnet. A deployed vault uses it to allow each
+                owner 3 withdrawals an hour.
+              </p>
+              <a class="button" href="/app/?p=222&amp;c=1023">Load circuit 1023 in the generator</a>
+            </div>
+          </div>
+          <div class="taped-grid">
+            <div class="limiter" id="limiter" role="group" aria-label="Rate limiter, processor 222 circuit 1023">
+              <div class="lead-row" aria-hidden="true"><span>call</span><span>newWindow</span></div>
+              <!-- @limiter-in -->
+              <div class="package"><canvas aria-hidden="true"></canvas><p class="etch">222-1023<span>24 NAND, 2 LATCH</span></p></div>
+              <!-- @limiter-out -->
+              <div class="lead-row three" aria-hidden="true"><span>allow</span><span>remaining</span></div>
+              <p class="memory">Used, kept in LATCH: <output id="limiter-used">0</output></p>
+              <div class="limiter-do">
+                <button type="button" class="button ghost" id="limiter-call">Withdraw</button>
+                <button type="button" class="button ghost" id="limiter-reset">New window</button>
+                <p id="limiter-says" role="status">3 left. Runs in your browser.</p>
+              </div>
+            </div>
+            <!-- @tapeout -->
+          </div>
+        </div>
+      </section>
+
       <section class="board try" aria-labelledby="probe-title">
         <div class="wrap">
           <div class="try-copy">
@@ -160,7 +191,7 @@
             </li>
             <li>
               <h3>Rate limiters</h3>
-              <p>LATCH circuits remember. Keep one word of state and step it. The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter">example vault</a> allows 3 withdrawals per window.</p>
+              <p>LATCH circuits remember. Keep one word of state and step it. The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter">example vault</a> is <a href="#live">live on X Layer</a>.</p>
               <pre tabindex="0" role="group" aria-label="Rate limiter example"><code><!-- @use (state, o) = RateLimiter.stepCompiled(state, i); --></code></pre>
             </li>
             <li>

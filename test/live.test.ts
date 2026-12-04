@@ -1,8 +1,11 @@
 // Read-only checks against X Layer mainnet. Skip with PINOUT_OFFLINE=1.
 import solc from 'solc'
-import { multicall, readContract } from 'viem/actions'
+import { call, getCode, multicall, readContract } from 'viem/actions'
 import { describe, expect, it } from 'vitest'
 import saved from '../data/netlists.json'
+import deployed from '../deployments/xlayer.json'
+// @ts-expect-error plain JavaScript module
+import { compileVault, vaultData } from '../scripts/mainnet.mjs'
 import { circuitsAbi, evaluate, harnessSource, loadCircuit, makeClient, measureGas, packBits, solcBytecode, solcJson, unpackBits, defaultProfile } from '../src/core/index.ts'
 
 const client = makeClient()
@@ -49,6 +52,11 @@ describe.skipIf(process.env.PINOUT_OFFLINE)('X Layer mainnet', () => {
 
   it('the netlists drawn on the landing page are the ones on chain', async () => {
     for (const s of Object.values(saved)) expect((await loadCircuit(client, s.processor, s.id)).netlist).toBe(s.netlist)
+  })
+
+  it('the deployed vault is exactly the source in this repo', async () => {
+    const { data } = await call(client, { data: vaultData(compileVault(), BigInt(deployed.circuitId)) })
+    expect(data).toBe(await getCode(client, { address: deployed.vault as `0x${string}` }))
   })
 
   it('explains a missing circuit and a missing processor', async () => {

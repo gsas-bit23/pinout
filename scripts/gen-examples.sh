@@ -9,4 +9,5 @@ gen multiplier8 39 12
 gen mod3-counter 0 4
 gen processor12-5 12 5
 gen processor29-6 29 6
+gen rate-limiter-live 222 1023
 node bin/pinout.mjs gen --netlist examples/rate-limiter/netlist.json --profile examples/rate-limiter/pins.json --out examples/rate-limiter

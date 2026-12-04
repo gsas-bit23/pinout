@@ -1,5 +1,5 @@
 {
-  "block": 77576903,
+  "block": 77588977,
   "date": "2026-12-04",
   "rows": [
     {
@@ -28,6 +28,15 @@
       "gates": 447,
       "live": 1054725,
       "compiled": 20043
+    },
+    {
+      "dir": "rate-limiter-live",
+      "title": "Rate limiter",
+      "processor": 222,
+      "circuitId": "1023",
+      "gates": 26,
+      "live": 92404,
+      "compiled": 1304
     },
     {
       "dir": "mod3-counter",

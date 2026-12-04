@@ -19,6 +19,7 @@
           <li><a href="#cli">Command line</a></li>
           <li><a href="#modes">Live or compiled</a></li>
           <li><a href="#memory">Circuits with memory</a></li>
+          <li><a href="#live">Our live circuit</a></li>
           <li><a href="#profile">Pin profiles</a></li>
           <li><a href="#packing">How packing works</a></li>
           <li><a href="#gas">How gas is measured</a></li>
@@ -66,6 +67,16 @@ npx github:gsas-bit23/pinout gas 39 13</code></pre>
 require(o.allow);
 state = newState;</code></pre>
         <p>The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter">rate-limited vault</a> is a complete example.</p>
+
+        <h2 id="live">Our live circuit</h2>
+        <p>
+          The rate limiter is taped out on X Layer mainnet as <b>circuit #1023 on processor 222</b>.
+          <a href="/app/?p=222&amp;c=1023">Load it in the generator</a>, or read it from a terminal:
+        </p>
+        <pre data-lang="sh"><code>npx github:gsas-bit23/pinout inspect 222 1023</code></pre>
+        <p>The vault that uses it is deployed too. These are the transactions:</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Mainnet transactions"><!-- @tapeout --></div>
+        <p>The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter-live">generated library and fork tests</a> run against both contracts.</p>
 
         <h2 id="profile">Pin profiles</h2>
         <p>Your names are saved as <code>pins.json</code>. The format follows the proposal in <a href="https://github.com/TapeOutProtocol/TAPs/issues/44">TAPs issue #44</a>.</p>

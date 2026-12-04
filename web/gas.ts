@@ -28,7 +28,7 @@ export function mountGas() {
     chart.classList.add('busy')
     const was = caption.textContent
     try {
-      caption.textContent = 'Running all four circuits on current X Layer state…'
+      caption.textContent = 'Running all five circuits on current X Layer state…'
       const { remeasure } = await import('./remeasure.ts')
       const { rows, block } = await remeasure()
       rows.forEach(showRow)

@@ -9,6 +9,7 @@ const EXAMPLES = [
   ['seven-segment', 39, 'Seven-segment decoder'],
   ['multiplier8', 39, '8 × 8-bit multiplier'],
   ['adder16', 39, '16-bit adder'],
+  ['rate-limiter-live', 222, 'Rate limiter'],
   ['mod3-counter', 0, 'Counter with memory'],
 ]
 const client = makeClient()

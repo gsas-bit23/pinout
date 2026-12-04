@@ -1,6 +1,7 @@
 import saved from '../data/netlists.json'
 import { mountGas } from './gas.ts'
 import { mountHero } from './hero.ts'
+import { mountLimiter } from './limiter.ts'
 import { mountProbe } from './probe.ts'
 import { copyText, wireTabs } from './tabs.ts'
 
@@ -15,6 +16,7 @@ function near(id: string, run: () => void, rootMargin = '400px') {
 }
 
 mountHero(saved.adder)
+near('limiter', () => mountLimiter(saved.limiter))
 near('probe', () => mountProbe(saved.segment))
 
 mountGas()

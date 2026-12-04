@@ -1,0 +1,15 @@
+{
+  "processor": "0x60918C204F3c94630D3D793738Fc36293c8405D6",
+  "processorNumber": 222,
+  "circuitId": "1023",
+  "mintNandTx": "0xdfff9404ce5931b884208c72ce5fa2568aa00452a42ddb6332775c55f9599aa9",
+  "mintNandBlock": 77586971,
+  "mintLatchTx": "0xab0e4699baf736387c2e0ddb1d31adbeed863442ab1b72d1215c1a2db234d2ba",
+  "mintLatchBlock": 77586973,
+  "tapeoutTx": "0xae8543cf47b7137020cc258e7db45d5cf192f180b289e4bef3f4d6fcf4002cb5",
+  "tapeoutBlock": 77586975,
+  "vault": "0xf6e38ad3f6960090f81ec0da9873b90fa71be4c7",
+  "vaultTx": "0xb47ba15e78fda7da6894e786d0adf1fcb1c030eb929bebfae90a0426662cc8cd",
+  "vaultBlock": 77586993,
+  "totalCostOkb": "0.002695"
+}
