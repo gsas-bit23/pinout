@@ -1,12 +1,12 @@
+import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { LiveCircuit } from '../../src/core/chain.ts'
 import type { GasReport } from '../../src/core/gas.ts'
 import { generate } from '../../src/core/generate.ts'
 import { evaluate, type FlatCircuit } from '../../src/core/netlist.ts'
 import { defaultProfile, parseProfile, validateProfile, type Pin, type PinProfile } from '../../src/core/profile.ts'
-import { createDie, type Die } from '../die.ts'
 import { highlight, type Lang } from '../highlight.ts'
-import { copyText } from '../tabs.ts'
+import { copyText } from '../copy.ts'
 import { circuitKey, exampleFor, EXAMPLES } from './examples.ts'
 import { needsCompiler } from './measure.ts'
 
@@ -119,60 +119,45 @@ export function App({ load, measure, initial }: AppProps) {
   const ready = !!live && !!profile && !validateProfile(profile, live.flat).length
   return (
     <>
-      <div class="board load-area" id="load">
-        <div class="wrap">
-          <Steps done={[!!live, ready, ready, measured]} />
-          <form
-            class="load"
-            onSubmit={(e) => {
-              e.preventDefault()
-              open(form.processor, form.circuitId)
-            }}
-          >
-            <label class="field grow">
-              Processor number or address
-              <input required autocomplete="off" spellcheck={false} placeholder="39" value={form.processor} onInput={(e) => setForm({ ...form, processor: e.currentTarget.value })} />
-            </label>
-            <label class="field">
-              Circuit id
-              <input required autocomplete="off" inputMode="numeric" placeholder="13" value={form.circuitId} onInput={(e) => setForm({ ...form, circuitId: e.currentTarget.value })} />
-            </label>
-            <button class="button" disabled={busy}>{busy ? 'Reading X Layer…' : 'Load circuit'}</button>
-            <label class="text-link import">
-              Import pins.json
-              <input type="file" accept="application/json,.json" onChange={(e) => importFile(e.currentTarget)} />
-            </label>
-          </form>
-          {error && (
-            <div class="problem">
-              <p class="error" role="alert">{error}</p>
-              <p>Check the processor number and circuit id, or start from one of the live examples below.</p>
-            </div>
-          )}
-          <p class="examples-title" id="ex">Live examples</p>
-          <div class="examples" role="group" aria-labelledby="ex">
-            {EXAMPLES.map((x) => {
-              const now = !!live && circuitKey(live) === circuitKey(x.profile.circuit)
-              return (
-                <button type="button" aria-pressed={now} disabled={busy} onClick={() => open(x.processor, x.circuitId)}>
-                  <b>{x.title}</b><span>{x.about}</span>
-                </button>
-              )
-            })}
-          </div>
+      <Steps done={[!!live, ready, ready, measured]} />
+      <Panel id="load" step={1} title="Load">
+        <form
+          class="load"
+          onSubmit={(e) => {
+            e.preventDefault()
+            open(form.processor, form.circuitId)
+          }}
+        >
+          <label class="field grow">
+            Processor number or address
+            <input required autocomplete="off" spellcheck={false} placeholder="39" value={form.processor} onInput={(e) => setForm({ ...form, processor: e.currentTarget.value })} />
+          </label>
+          <label class="field">
+            Circuit id
+            <input required autocomplete="off" inputMode="numeric" placeholder="13" value={form.circuitId} onInput={(e) => setForm({ ...form, circuitId: e.currentTarget.value })} />
+          </label>
+          <button class="btn" disabled={busy}>{busy ? 'Reading X Layer…' : 'Load circuit'}</button>
+          <label class="btn outline import">
+            Import pins.json
+            <input type="file" accept="application/json,.json" onChange={(e) => importFile(e.currentTarget)} />
+          </label>
+        </form>
+        {error && (
+          <>
+            <p class="error" role="alert">{error}</p>
+            <p>Check both numbers, or open an example.</p>
+          </>
+        )}
+        <div class="examples" role="group" aria-labelledby="ex">
+          <span id="ex">Examples</span>
+          {EXAMPLES.map((x) => (
+            <button type="button" aria-pressed={!!live && circuitKey(live) === circuitKey(x.profile.circuit)} disabled={busy} onClick={() => open(x.processor, x.circuitId)}>
+              {x.title}
+            </button>
+          ))}
         </div>
-      </div>
-      {!busy && !live && (
-        <div class="wrap socket">
-          <div><p>Your circuit's gates and pins appear here.</p></div>
-        </div>
-      )}
-      {busy && !live && (
-        <div class="wrap skeleton" role="status">
-          <p>Reading the circuit from X Layer…</p>
-          <i class="sk-chip" /><i /><i /><i />
-        </div>
-      )}
+      </Panel>
+      {busy && !live && <div class="panel reading" role="status">Reading the circuit from X Layer…</div>}
       {live && profile && (
         <div class={busy ? 'stale' : ''}>
           <Workbench key={circuitKey(live)} live={live} profile={profile} setProfile={setProfile} measure={measure} onMeasured={setMeasured} />
@@ -199,43 +184,12 @@ function Steps({ done }: { done: boolean[] }) {
   )
 }
 
-/** The loaded circuit as a chip: one leg per bit, its real gates inside, your names along the edge. */
-function Chip({ live, profile, bits, state, outputs, focus }: { live: LiveCircuit; profile: PinProfile; bits: bigint; state: bigint; outputs: bigint; focus: string }) {
-  const c = live.flat
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const die = useRef<Die | null>(null)
-  useEffect(() => {
-    die.current ??= createDie(canvas.current!, c, 'down')
-    die.current.set(bits, state, c.gates.length > 5000 ? 0 : 450)
-  }, [bits, state])
-
-  const edge = (g: Group, count: number, v: bigint) => {
-    const legs = (
-      <svg class="pins">
-        {Array.from({ length: count }, (_, i) => (
-          <rect x={`${((i + 0.2) * 100) / count}%`} width={`${60 / count}%`} height="100%" class={(v >> BigInt(i)) & 1n ? 'on' : ''} />
-        ))}
-      </svg>
-    )
-    const names = (
-      <div class="names">
-        {profile[g].map((p, i) => (
-          <span class={focus === `${g}${i}` ? 'hot' : ''} style={`left:${(100 * p.bitOffset) / count}%;width:${(100 * p.bitWidth) / count}%`}><b>{p.name}</b></span>
-        ))}
-      </div>
-    )
-    return count > 0 && (g === 'inputs' ? <>{names}{legs}</> : <>{legs}{names}</>)
-  }
-  const parts = [`${n(c.counts.nand)} NAND`, c.counts.latch && `${n(c.counts.latch)} LATCH`, c.counts.ref && `${n(c.counts.ref)} REF`].filter(Boolean).join(', ')
+function Panel({ id, step, title, side, children }: { id: string; step: number; title: string; side?: string; children: ComponentChildren }) {
   return (
-    <div class="chip" role="img" aria-label={`Chip with ${c.nIn} input pins and ${c.nOut} output pins, ${parts}`}>
-      {edge('inputs', c.nIn, bits)}
-      <div class="package">
-        <canvas ref={canvas} />
-        <p class="etch">Circuit {String(live.circuitId)}<span>{parts}</span></p>
-      </div>
-      {edge('outputs', c.nOut, outputs)}
-    </div>
+    <section class="panel" id={id} aria-label={title}>
+      <h2><i aria-hidden="true">{step}</i>{title}{side && <small>{side}</small>}</h2>
+      {children}
+    </section>
   )
 }
 
@@ -245,7 +199,6 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
   const c = live.flat
   const [bits, setBits] = useState(0n)
   const [state, setState] = useState(0n)
-  const [focus, setFocus] = useState('')
   const [drag, setDrag] = useState<{ g: Group; i: number } | null>(null)
   const issues = validateProfile(profile, c)
   const result = evaluate(c, bits, state)
@@ -284,13 +237,13 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
     }
     return (
       <section class={`bank ${g}`} aria-label={`${side}s`}>
-        <h2>{side}s<span>{count} {count === 1 ? 'bit' : 'bits'}</span></h2>
+        <h3>{side}s</h3>
         {pins.length > 0 && <div class="pin heads" aria-hidden="true"><span /><span>Bits</span><span>Name</span><span>Type</span><span>Width</span><span>{g === 'inputs' ? 'Try' : 'Answer'}</span></div>}
         {pins.map((p, i) => {
           const bad = issues.find((x) => x.where === g && x.index === i)
           const label = `${side} ${i + 1}`
           return (
-            <div class={`pin${drag?.g === g && drag.i === i ? ' dragging' : ''}`} key={i} data-pin={i} onFocusIn={() => setFocus(`${g}${i}`)} onFocusOut={() => setFocus('')}>
+            <div class={`pin${drag?.g === g && drag.i === i ? ' dragging' : ''}`} key={i} data-pin={i}>
               <button
                 type="button" class="grip" disabled={pins.length < 2}
                 aria-label={`Move ${p.name || label}. Press the up or down arrow key`}
@@ -314,7 +267,7 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
               >
                 <svg viewBox="0 0 10 16" aria-hidden="true"><path d="M1 2h2v2H1zm6 0h2v2H7zM1 7h2v2H1zm6 0h2v2H7zM1 12h2v2H1zm6 0h2v2H7z" /></svg>
               </button>
-              <i class="leg" aria-hidden="true">{range(p)}</i>
+              <span class="bits" aria-hidden="true">{range(p)}</span>
               <input aria-label={`${label} name`} aria-invalid={!!bad} aria-describedby={bad ? `${g}-${i}-error` : undefined} spellcheck={false} autocomplete="off" value={p.name} onInput={(e) => edit(i, { name: e.currentTarget.value })} />
               <select
                 aria-label={`${label} type`}
@@ -359,7 +312,7 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
           <p class="gap">
             {gap[0] === gap[1] ? `Bit ${gap[0]} has no name.` : `Bits ${gap[0]}–${gap[1]} have no name.`}{' '}
             <button
-              type="button" class="text-link"
+              type="button" class="link"
               onClick={() => {
                 const taken = new Set(pins.map((p) => p.name))
                 let k = pins.length
@@ -376,32 +329,31 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
     )
   }
 
+  const parts = [`${n(c.counts.nand)} NAND`, c.counts.latch && `${n(c.counts.latch)} LATCH`, c.counts.ref && `${n(c.counts.ref)} REF`].filter(Boolean).join(', ')
   return (
-    <div class="wrap bench">
-      <section id="pins" aria-label="Name pins">
-        <div class="chip-head">
-          <label>
+    <>
+      <Panel id="pins" step={2} title="Name pins" side={`Circuit #${live.circuitId}, ${parts}`}>
+        <div class="setup">
+          <label class="field">
             Library name
             <input spellcheck={false} autocomplete="off" value={profile.name} aria-invalid={issues.some((i) => i.where === 'name')} onInput={(e) => setProfile({ ...profile, name: e.currentTarget.value })} />
           </label>
           {c.nState > 0 && (
             <div class="memory">
               <p>Memory {profile.state.length ? profile.state.map((p) => <><span>{p.name}</span><output>{value(state, p).toString()}</output></>) : <output>{state.toString()}</output>}</p>
-              <button type="button" class="button ghost" onClick={() => setState(result.state)}>Next beat</button>
-              <button type="button" class="button ghost" onClick={() => setState(0n)}>Reset</button>
+              <button type="button" class="btn second small" onClick={() => setState(result.state)}>Next beat</button>
+              <button type="button" class="btn second small" onClick={() => setState(0n)}>Reset</button>
             </div>
           )}
-          <p class="hint">Type test values below. Gold pins carry a 1.</p>
         </div>
-        <Chip live={live} profile={profile} bits={bits} state={state} outputs={result.outputs} focus={focus} />
         <div class="banks">
           {bank('inputs', c.nIn)}
           {bank('outputs', c.nOut)}
         </div>
         {issues.filter((i) => i.index < 0).map((i) => <p class="error" role="alert">{i.message}</p>)}
-      </section>
-      {failure && <p class="error" role="alert">{failure}</p>}
-      <div id="files">
+      </Panel>
+      <Panel id="files" step={3} title="Generate">
+        {failure && <p class="error" role="alert">{failure}</p>}
         {output ? (
           <Files
             files={[
@@ -413,11 +365,11 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
             rights={!output.compiledUnavailable}
           />
         ) : (
-          !failure && <p class="waiting">Fix the marked pins to see the code.</p>
+          !failure && <p>Fix the marked pins to see the code.</p>
         )}
-      </div>
-      <div id="gas">{output && <Gas c={c} profile={profile} measure={measure} note={output.compiledUnavailable} onMeasured={onMeasured} />}</div>
-    </div>
+      </Panel>
+      {output && <Gas c={c} profile={profile} measure={measure} note={output.compiledUnavailable} onMeasured={onMeasured} />}
+    </>
   )
 }
 
@@ -450,8 +402,7 @@ function Gas({ c, profile, measure, note, onMeasured }: { c: FlatCircuit; profil
     </div>
   )
   return (
-    <section class="gasbox" aria-label="Gas">
-      <h2>Gas per call</h2>
+    <Panel id="gas" step={4} title="Gas">
       <div aria-live="polite">
         {report && (
           <>
@@ -472,11 +423,11 @@ function Gas({ c, profile, measure, note, onMeasured }: { c: FlatCircuit; profil
       {note && <p>{note}</p>}
       {!stage && (heavy || report || error) && (
         <p class="again">
-          <button type="button" class="button" onClick={run}>{report ? 'Measure again' : 'Measure gas on X Layer'}</button>
+          <button type="button" class={report ? 'btn outline' : 'btn'} onClick={run}>{report ? 'Measure again' : 'Measure gas on X Layer'}</button>
           {heavy && <span>Downloads the Solidity compiler (8 MB).</span>}
         </p>
       )}
-    </section>
+    </Panel>
   )
 }
 
@@ -502,27 +453,22 @@ function Files({ files, rights }: { files: { tab: string; name: string; text: st
     setTimeout(() => setSaved(''), 2000)
   }
   return (
-    <section class="files" aria-label="Generated files">
-      <div class="files-head">
-        <h2>Your Solidity</h2>
-        <p>Put the first three in your Foundry project, then run <code>forge test --fork-url https://rpc.xlayer.tech</code></p>
-      </div>
-      <div class="code-panel">
-        <div class="code-top">
-          <div role="tablist" aria-label="Generated files" onKeyDown={keys}>
-            {files.map((f, i) => (
-              <button type="button" role="tab" id={`tab${i}`} aria-selected={i === tab} aria-controls="file" tabIndex={i === tab ? 0 : -1} onClick={() => setTab(i)}>{f.tab}</button>
-            ))}
-          </div>
-          <div class="fileactions">
-            <span role="status">{saved}</span>
-            <button type="button" class="copy" key={`copy${tab}`} onClick={(e) => copyText(e.currentTarget, file.text)}>Copy</button>
-            <button type="button" class="copy" onClick={download}>Download</button>
-          </div>
+    <>
+      <div class="code-top">
+        <div role="tablist" aria-label="Generated files" onKeyDown={keys}>
+          {files.map((f, i) => (
+            <button type="button" role="tab" id={`tab${i}`} aria-selected={i === tab} aria-controls="file" tabIndex={i === tab ? 0 : -1} onClick={() => setTab(i)}>{f.tab}</button>
+          ))}
         </div>
-        <pre id="file" role="tabpanel" aria-labelledby={`tab${tab}`} tabIndex={0}><code dangerouslySetInnerHTML={{ __html: html }} /></pre>
+        <div class="fileactions">
+          <span role="status">{saved}</span>
+          <button type="button" class="copy" key={`copy${tab}`} onClick={(e) => copyText(e.currentTarget, file.text)}>Copy</button>
+          <button type="button" class="copy" onClick={download}>Download</button>
+        </div>
       </div>
-      {rights && <p class="rights">Compiled mode copies this circuit's logic into your code. If someone else designed it, check that you may reuse it.</p>}
-    </section>
+      <pre id="file" role="tabpanel" aria-labelledby={`tab${tab}`} tabIndex={0}><code dangerouslySetInnerHTML={{ __html: html }} /></pre>
+      <p class="run">Add the first three to your Foundry project, then run <code>forge test --fork-url https://rpc.xlayer.tech</code></p>
+      {rights && <p class="run">Compiled mode copies this circuit's logic. If someone else designed it, check that you may reuse it.</p>}
+    </>
   )
 }

@@ -50,7 +50,7 @@ describe.skipIf(process.env.PINOUT_OFFLINE)('X Layer mainnet', () => {
     expect(r.liveGas).toBeGreaterThan(20 * r.compiledGas!)
   })
 
-  it('the netlists drawn on the landing page are the ones on chain', async () => {
+  it('the saved netlists are the ones on chain', async () => {
     for (const s of Object.values(saved)) expect((await loadCircuit(client, s.processor, s.id)).netlist).toBe(s.netlist)
   })
 

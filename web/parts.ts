@@ -1,99 +1,33 @@
-// HTML written at build time: the gas chart, the code samples and the pin diagrams.
+// HTML written at build time: shared page parts, measured numbers and highlighted code.
 import { highlight, type Lang } from './highlight.ts'
 
 export const n = (x: number) => x.toLocaleString('en')
 
 export interface GasRow {
-  dir: string
   title: string
   processor: number
   circuitId: string
-  gates: number
   live: number
   compiled: number
 }
+const ratio = (r: GasRow) => Math.round(r.live / r.compiled)
 
-const LINEAR_MAX = 1_600_000
-const LOG_MIN = 100
-const LOG_MAX = 2_000_000
-/** Bar length on each scale, as a percentage of the plot. */
-export const linear = (gas: number) => (100 * gas) / LINEAR_MAX
-export const log = (gas: number) => (100 * Math.log(gas / LOG_MIN)) / Math.log(LOG_MAX / LOG_MIN)
-export const barStyle = (gas: number) => `--lin:${linear(gas).toFixed(2)};--log:${log(gas).toFixed(2)}`
-export const ratio = (r: { live: number; compiled: number }) => `${Math.round(r.live / r.compiled)}×`
-
-export function gasChart(rows: GasRow[]): string {
-  const ticks = (scale: string, at: (g: number) => number, values: number[]) =>
-    `<div class="ticks ${scale}" aria-hidden="true">${values
-      .map((g) => `<i style="left:${at(g).toFixed(2)}%">${g >= 1e6 ? `${g / 1e6}M` : g >= 1000 ? `${g / 1000}K` : g}</i>`)
-      .join('')}</div>`
-  return `<ul class="bars">${rows
-    .map(
-      (r) => `
-  <li data-row="${r.dir}">
-    <div class="bar-name"><a href="/app/?p=${r.processor}&amp;c=${r.circuitId}">${r.title}</a><span>${n(r.gates)} gates</span></div>
-    <div class="plot">
-      <div class="bar live" style="${barStyle(r.live)}"><i></i><span><span class="sr">Live </span><b>${n(r.live)}</b></span></div>
-      <div class="bar compiled" style="${barStyle(r.compiled)}"><i></i><span><span class="sr">Compiled </span><b>${n(r.compiled)}</b></span></div>
-    </div>
-    <p class="ratio"><b>${ratio(r)}</b> less</p>
-  </li>`,
-    )
-    .join('')}
-</ul>
-<div class="axis">${ticks('lin', linear, [0, 500_000, 1_000_000, 1_500_000])}${ticks('log', log, [100, 1000, 10_000, 100_000, 1_000_000])}</div>`
+/** The smallest and largest saving, such as "53–198×". */
+export function gasRange(rows: GasRow[]) {
+  const all = rows.map(ratio)
+  return `${Math.min(...all)}–${Math.max(...all)}×`
 }
 
-export const gasTable = (rows: GasRow[]) => `<table class="data">
-<caption>Gas for one call, by circuit</caption>
-<thead><tr><th scope="col">Circuit</th><th scope="col">Gates</th><th scope="col">Live gas</th><th scope="col">Compiled gas</th><th scope="col">Less gas</th></tr></thead>
+/** One row per circuit. The bar is the live call, and its bright part is compiled mode. */
+export const gasTable = (rows: GasRow[]) => `<table class="data gas">
+<thead><tr><th scope="col">Circuit</th><th scope="col">Live</th><th scope="col">Compiled</th><th scope="col">Less gas</th></tr></thead>
 <tbody>${rows
-  .map((r) => `<tr data-row="${r.dir}"><th scope="row">${r.title}</th><td>${n(r.gates)}</td><td>${n(r.live)}</td><td>${n(r.compiled)}</td><td>${ratio(r)}</td></tr>`)
+  .map(
+    (r) => `<tr>
+<th scope="row"><a href="/app/?p=${r.processor}&amp;c=${r.circuitId}">${r.title}</a><span class="bar"><i style="width:${((100 * r.compiled) / r.live).toFixed(2)}%"></i></span></th>
+<td>${n(r.live)}</td><td>${n(r.compiled)}</td><td>${ratio(r)}×</td></tr>`,
+  )
   .join('')}</tbody></table>`
-
-const cut = (text: string, from: string, to?: string) => {
-  const a = text.indexOf(from)
-  const b = to ? text.indexOf(to, a) : text.length
-  if (a < 0 || b < 0) throw new Error(`Sample marker missing: ${a < 0 ? from : to}`)
-  return text.slice(a, b)
-}
-
-export interface Sample {
-  id: string
-  tab: string
-  file: string
-  lang: Lang
-  code: string
-}
-
-/** Excerpts of the files Pinout really generated for the 16-bit adder. */
-export function samples(read: (path: string) => string): Sample[] {
-  const lib = read('examples/adder16/Adder16Pinout.sol')
-  const test = read('examples/adder16/Adder16Pinout.t.sol')
-  return [
-    { id: 'library', tab: 'Library', file: 'Adder16Pinout.sol', lang: 'sol', code: `${cut(lib, 'library Adder16Pinout', '    /// @dev TAP-02 packing').trimEnd()}\n\n    // then the packing helpers and all 447 gates as plain Solidity\n}` },
-    { id: 'test', tab: 'Foundry test', file: 'Adder16Pinout.t.sol', lang: 'sol', code: `${cut(test, 'import {Test}', '    struct Vector')}${cut(test, '    function _live', '    /// Expected values')}${cut(test, '    /// Random inputs')}`.trimEnd() },
-    { id: 'cli', tab: 'Command line', file: 'Terminal', lang: 'sh', code: read('data/cli-sample.txt').trimEnd() },
-    { id: 'profile', tab: 'Pin profile', file: 'pins.json', lang: 'json', code: read('examples/adder16/pins.json').trimEnd() },
-  ]
-}
-
-export const codeTabs = (list: Sample[]) => `<div class="code-top">
-  <div role="tablist" aria-label="Code samples">${list
-    .map((s, i) => `<button type="button" role="tab" id="t-${s.id}" aria-controls="p-${s.id}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${s.tab}</button>`)
-    .join('')}</div>
-  <button type="button" class="copy" data-copy>Copy<span class="sr"> file</span></button>
-</div>
-${list
-  .map((s, i) => `<div role="tabpanel" id="p-${s.id}" aria-labelledby="t-${s.id}" tabindex="0"${i ? ' hidden' : ''}><pre><code>${highlight(s.code, s.lang)}</code></pre></div>`)
-  .join('\n')}`
-
-/** A row of package pins, one per bit. Lit pins carry a 1. */
-export const pins = (count: number, value: bigint, label: string) =>
-  `<svg class="pins" role="img" aria-label="${label}"><title>${label}</title>${Array.from({ length: count }, (_, i) => {
-    const w = 100 / count
-    return `<rect x="${(i * w + w * 0.2).toFixed(3)}%" width="${(w * 0.6).toFixed(3)}%" height="100%"${(value >> BigInt(i)) & 1n ? ' class="on"' : ''}/>`
-  }).join('')}</svg>`
 
 export interface Tapeout {
   processor: string
@@ -107,41 +41,90 @@ export interface Tapeout {
   totalCostOkb: string
 }
 
-/** What is on X Layer mainnet, linked to the block explorer. */
-export function tapeoutTable(t: Tapeout) {
-  const link = (kind: 'tx' | 'address', hash: string) =>
-    `<a href="https://www.oklink.com/xlayer/${kind}/${hash}"><code>${hash.slice(0, 8)}…${hash.slice(-6)}</code></a>`
-  const rows = [
-    [`Processor ${t.processorNumber}`, link('address', t.processor)],
-    ['Mint 24 NAND', link('tx', t.mintNandTx)],
-    ['Mint 2 LATCH', link('tx', t.mintLatchTx)],
-    [`Tape out circuit #${t.circuitId}`, link('tx', t.tapeoutTx)],
-    ['Deploy the vault', link('tx', t.vaultTx)],
-    ['Vault contract', link('address', t.vault)],
+const explorer = (kind: 'tx' | 'address', hash: string) =>
+  `<a href="https://www.oklink.com/xlayer/${kind}/${hash}"><code>${hash.slice(0, 8)}…${hash.slice(-6)}</code></a>`
+const factTable = (rows: string[][]) =>
+  `<table class="data"><tbody>${rows.map(([name, v]) => `<tr><th scope="row">${name}</th><td>${v}</td></tr>`).join('')}</tbody></table>`
+
+/** The short version, for the landing page. */
+export const liveTable = (t: Tapeout) =>
+  factTable([
+    [`Circuit #${t.circuitId}`, explorer('tx', t.tapeoutTx)],
+    ['Vault', explorer('address', t.vault)],
+    [`Processor ${t.processorNumber}`, explorer('address', t.processor)],
+  ])
+
+/** Everything that is on X Layer mainnet, for the docs. */
+export const tapeoutTable = (t: Tapeout) =>
+  factTable([
+    [`Processor ${t.processorNumber}`, explorer('address', t.processor)],
+    ['Mint 24 NAND', explorer('tx', t.mintNandTx)],
+    ['Mint 2 LATCH', explorer('tx', t.mintLatchTx)],
+    [`Tape out circuit #${t.circuitId}`, explorer('tx', t.tapeoutTx)],
+    ['Deploy the vault', explorer('tx', t.vaultTx)],
+    ['Vault contract', explorer('address', t.vault)],
     ['Total cost', `${t.totalCostOkb} OKB`],
-  ]
-  return `<table class="data"><caption>On the block explorer</caption><tbody>${rows
-    .map(([name, v]) => `<tr><th scope="row">${name}</th><td>${v}</td></tr>`)
-    .join('')}</tbody></table>`
+  ])
+
+export const DOCS = [
+  { path: '/docs/', title: 'Quick start', about: 'Turn a live TapeOut circuit into a typed Solidity library in four steps.' },
+  { path: '/docs/cli', title: 'Command line', about: 'Inspect a TapeOut circuit, generate its library and measure gas from a terminal.' },
+  { path: '/docs/modes', title: 'Live or compiled', about: 'When to call the TapeOut circuit and when to use its compiled copy, and how gas is measured.' },
+  { path: '/docs/memory', title: 'Memory', about: 'How to keep the state of a TapeOut circuit with latches in your own contract.' },
+  { path: '/docs/live', title: 'Circuit 1023', about: 'The rate limiter and vault we deployed on X Layer mainnet, with every transaction.' },
+  { path: '/docs/pins', title: 'Pins and packing', about: 'The pins.json format, and how TAP-02 packs bits into bytes.' },
+  { path: '/docs/limits', title: 'Limits and safety', about: 'Size limits, and what to check before you deploy generated code.' },
+]
+
+const docsNav = (path: string) => {
+  const links = DOCS.map((d) => `<a href="${d.path}"${d.path === path ? ' aria-current="page"' : ''}>${d.title}</a>`).join('')
+  return `<aside class="side"><nav aria-label="Docs">${links}</nav></aside>`
 }
 
-const SEGMENTS = {
-  a: 'M14 8h32l-6 7H20z', b: 'M49 11v34l-4 4-5-5V18z', c: 'M49 55v34l-9-7V56l5-5z', d: 'M14 92h32l-6-7H20z',
-  e: 'M11 55v34l9-7V56l-5-5z', f: 'M11 11v34l4 4 5-5V18z', g: 'M17 50l4-4h18l4 4-4 4H21z',
+const docsPager = (path: string) => {
+  const i = DOCS.findIndex((d) => d.path === path)
+  const card = (d: (typeof DOCS)[number] | undefined, label: string, cls: string) =>
+    d ? `<a class="${cls}" href="${d.path}"><span>${label}</span>${d.title}</a>` : ''
+  return `<nav class="pager" aria-label="Previous and next">${card(DOCS[i - 1], '← Previous', 'prev')}${card(DOCS[i + 1], 'Next →', 'next')}</nav>`
 }
-export const SEGMENT_NAMES = Object.keys(SEGMENTS)
 
-/** The probe: real buttons for the input pins, the die in the middle, named outputs and a display on the right. */
-export const probe = () => `<div class="probe" id="probe" role="group" aria-label="Seven-segment decoder, processor 39 circuit 5">
-  <div class="leads in" role="group" aria-label="Input pins">${[0, 1, 2, 3]
-    .map((i) => `<button type="button" role="switch" aria-checked="false" data-bit="${i}" aria-label="digit, bit ${i}"><span class="lead-name">digit<sub>${i}</sub></span><b>0</b><i class="leg">${i}</i></button>`)
-    .join('')}</div>
-  <div class="package"><canvas aria-hidden="true"></canvas><p class="etch">39-5<span>93 NAND</span></p></div>
-  <ul class="leads out" aria-label="Output pins">${SEGMENT_NAMES.map(
-    (s, i) => `<li data-bit="${i}" tabindex="0"><i class="leg">${i}</i><b>0</b><span class="lead-name">${s}</span></li>`,
-  ).join('')}</ul>
-  <svg class="display" viewBox="0 0 60 100" role="img" aria-labelledby="seg-title seg-desc"><title id="seg-title">Seven-segment display</title><desc id="seg-desc">Each output pin lights one bar.</desc>${Object.entries(SEGMENTS)
-    .map(([s, d]) => `<path data-seg="${s}" d="${d}"/>`)
-    .join('')}</svg>
-  <p class="pin-info" id="pin-info">Point at a pin to see its bit offset and width.</p>
-</div>`
+const docsHead = (path: string) => {
+  const d = DOCS.find((x) => x.path === path)!
+  return `<title>${d.title} | Pinout docs</title>
+<meta name="description" content="${d.about}" />
+<meta property="og:title" content="${d.title} | Pinout docs" />
+<meta property="og:description" content="${d.about}" />
+<link rel="canonical" href="https://SITE_HOST${d.path}" />`
+}
+
+/** Fills one page. `file` is its path inside web/, such as /docs/cli.html. */
+export function fillPage(html: string, file: string, read: (path: string) => string): string {
+  const json = (p: string) => JSON.parse(read(p))
+  const path = file.replace(/(index)?\.html$/, '')
+  const gas = json('data/gas.json')
+  const checks = json('data/checks.json')
+  const section = path.startsWith('/docs/') ? '/docs/' : path
+  const parts: Record<string, () => string> = {
+    head: () => read('web/partials/head.html'),
+    header: () => read('web/partials/header.html').replace(`<a href="${section}">`, `<a href="${section}" aria-current="${section === path ? 'page' : 'true'}">`),
+    footer: () => read('web/partials/footer.html'),
+    'docs-head': () => docsHead(path),
+    'docs-nav': () => docsNav(path),
+    'docs-pager': () => docsPager(path),
+    live: () => liveTable(json('deployments/xlayer.json')),
+    tapeout: () => tapeoutTable(json('deployments/xlayer.json')),
+    'gas-table': () => gasTable(gas.rows),
+  }
+  return html
+    .replace(/<!-- @([a-z-]+) -->/g, (m, key) => parts[key]?.() ?? m)
+    .replace(
+      /<pre data-lang="(\w+)"><code>([\s\S]*?)<\/code><\/pre>/g,
+      (_, lang: Lang, code) => `<div class="snippet"><pre tabindex="0"><code>${highlight(code, lang)}</code></pre><button type="button" class="copy">Copy</button></div>`,
+    )
+    .replaceAll('SITE_HOST', 'pinout-one.vercel.app')
+    .replaceAll('@gas-date', gas.date)
+    .replaceAll('@gas-block', n(gas.block))
+    .replaceAll('@gas-range', gasRange(gas.rows))
+    .replaceAll('@tests', String(checks.vitest + checks.foundry))
+    .replaceAll('@live-circuits', checks.liveCircuits)
+}

@@ -2,7 +2,7 @@
 
 **Call any TapeOut circuit on X Layer from Solidity, by name.**
 
-![Pinout turns cpu.eval with packed hex bytes into one typed line of Solidity](public/og.png)
+![The Pinout landing page: call any TapeOut circuit from Solidity, by name](public/og.png)
 
 [Open the generator](https://pinout-one.vercel.app/app/) · [Docs](https://pinout-one.vercel.app/docs/)
 

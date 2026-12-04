@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head><!-- @head --><!-- @docs-head --></head>
+  <body>
+    <!-- @header -->
+    <main id="main" class="wrap docs">
+      <!-- @docs-nav -->
+      <article>
+        <h1>Limits and safety</h1>
+        <h2 id="limits">Limits</h2>
+        <ul>
+          <li>Up to 256 inputs, 256 outputs and 256 state bits.</li>
+          <li>Compiled mode stops at 1,000 gates, because larger ones approach the contract size limit. Live mode still works.</li>
+          <li>Circuits that use other circuits (REF) are supported and expanded in compiled mode.</li>
+          <li>Pinout reads circuits of up to 50,000 gates.</li>
+        </ul>
+
+        <h2 id="safety">Safety</h2>
+        <ul>
+          <li>Pinout never connects a wallet, signs or sends a transaction.</li>
+          <li>Pin names are your reading of the circuit. Naming a pin <code>approved</code> doesn't prove that's what it means.</li>
+          <li>Compiled mode copies a circuit's logic. If someone else designed it, check that you may reuse it.</li>
+          <li>Run the generated test before you deploy. The output has not been audited.</li>
+        </ul>
+        <!-- @docs-pager -->
+      </article>
+    </main>
+    <!-- @footer -->
+    <script type="module" src="/docs.ts"></script>
+  </body>
+</html>

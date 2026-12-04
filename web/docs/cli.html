@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head><!-- @head --><!-- @docs-head --></head>
+  <body>
+    <!-- @header -->
+    <main id="main" class="wrap docs">
+      <!-- @docs-nav -->
+      <article>
+        <h1>Command line</h1>
+        <p>Node 20 or newer. Nothing to install first.</p>
+        <pre data-lang="sh"><code>npx github:gsas-bit23/pinout inspect 39 13
+npx github:gsas-bit23/pinout gen 39 13 --name Adder16 --out ./src/adder
+npx github:gsas-bit23/pinout gas 39 13</code></pre>
+        <p>Add <code>--profile pins.json</code> to use your own pin names. For a circuit that isn't taped out yet, use <code>--netlist circuit.json</code>.</p>
+        <!-- @docs-pager -->
+      </article>
+    </main>
+    <!-- @footer -->
+    <script type="module" src="/docs.ts"></script>
+  </body>
+</html>

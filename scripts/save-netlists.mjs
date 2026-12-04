@@ -1,4 +1,4 @@
-// Saves the netlists the landing page draws, read from X Layer mainnet (read-only).
+// Saves a few netlists, read from X Layer mainnet (read-only).
 // test/live.test.ts checks they still match the chain.
 import { writeFileSync } from 'node:fs'
 import { build } from 'esbuild'

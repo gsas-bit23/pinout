@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head><!-- @head --><!-- @docs-head --></head>
+  <body>
+    <!-- @header -->
+    <main id="main" class="wrap docs">
+      <!-- @docs-nav -->
+      <article>
+        <h1>Live or compiled</h1>
+        <div class="box" tabindex="0" role="region" aria-label="Mode comparison">
+          <table class="data">
+            <thead><tr><th scope="col">Mode</th><th scope="col">Use it when</th><th scope="col">What you give up</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Live<br /><code>eval</code>, <code>step</code></th><td>You want the circuit itself to decide. This is the default.</td><td>Gas: roughly 2,300 per gate.</td></tr>
+              <tr><th scope="row">Compiled<br /><code>evalCompiled</code>, <code>stepCompiled</code></th><td>The call sits in a loop or a hook, or must be <code>pure</code>.</td><td>The live circuit is never called. The logic is a copy.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Gas is cheap on X Layer, so compiled mode is about fitting inside gas limits more than saving money.</p>
+
+        <h2 id="gas">How gas is measured</h2>
+        <p>
+          Pinout runs a small test contract inside a single read-only <code>eth_call</code> on current X Layer state. Nothing is deployed. The
+          examples use a ready-compiled contract. For other circuits, your browser downloads the Solidity compiler (8 MB) and compiles your
+          exact library.
+        </p>
+        <!-- @docs-pager -->
+      </article>
+    </main>
+    <!-- @footer -->
+    <script type="module" src="/docs.ts"></script>
+  </body>
+</html>
