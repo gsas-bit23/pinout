@@ -206,7 +206,7 @@ function Workbench({ live, profile, setProfile, measure }: { live: LiveCircuit; 
                 />
               )}
               <button type="button" class="remove" aria-label={`Remove ${p.name || label}`} onClick={() => setPins(g, pins.filter((_, k) => k !== i))}>×</button>
-              <i class="leg" aria-hidden="true">{range(p)}</i>
+              <i class="leg" aria-hidden="true" data-unit={p.bitWidth === 1 ? 'bit' : 'bits'}>{range(p)}</i>
               {bad && <p class="pin-error">{bad.message}</p>}
             </div>
           )
@@ -324,7 +324,7 @@ function Gas({ c, profile, measure, note }: { c: FlatCircuit; profile: PinProfil
       {!stage && (heavy || report || error) && (
         <p class="again">
           <button type="button" class="plain" onClick={run}>{report ? 'Measure again' : 'Measure gas on X Layer'}</button>
-          {heavy && !report && <span>Downloads the Solidity compiler (8 MB).</span>}
+          {heavy && <span>Downloads the Solidity compiler (8 MB).</span>}
         </p>
       )}
     </section>

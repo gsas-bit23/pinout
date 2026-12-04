@@ -1,5 +1,6 @@
 // Read-only checks against X Layer mainnet. Skip with PINOUT_OFFLINE=1.
 import solc from 'solc'
+import { multicall, readContract } from 'viem/actions'
 import { describe, expect, it } from 'vitest'
 import { circuitsAbi, evaluate, harnessSource, loadCircuit, makeClient, measureGas, packBits, solcBytecode, solcJson, unpackBits, defaultProfile } from '../src/core/index.ts'
 
@@ -16,7 +17,7 @@ describe.skipIf(process.env.PINOUT_OFFLINE)('X Layer mainnet', () => {
     it(`evaluator matches eval on processor ${processor} #${id}`, async () => {
       const { flat, processor: address, circuitId } = await loadCircuit(client, processor, id)
       const inputs = Array.from({ length: flat.gates.length > 1000 ? 8 : 32 }, () => rnd(flat.nIn))
-      const replies = await client.multicall({
+      const replies = await multicall(client, {
         multicallAddress: MULTICALL,
         batchSize: 0,
         allowFailure: false,
@@ -30,7 +31,7 @@ describe.skipIf(process.env.PINOUT_OFFLINE)('X Layer mainnet', () => {
     expect(flat.counts.ref).toBe(1)
     let state = 0n
     for (let k = 0; k < 4; k++) {
-      const [s, y] = await client.readContract({ address, abi: circuitsAbi, functionName: 'step', args: [circuitId, packBits(state, 2), '0x'] })
+      const [s, y] = await readContract(client, { address, abi: circuitsAbi, functionName: 'step', args: [circuitId, packBits(state, 2), '0x'] })
       const r = evaluate(flat, 0n, state)
       expect([unpackBits(s, 2), unpackBits(y, 1)]).toEqual([r.state, r.outputs])
       state = r.state

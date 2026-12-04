@@ -1,4 +1,4 @@
-.tool { padding-top: 2.25rem; min-height: 70vh; }
+.tool { padding-top: 2.25rem; min-height: 100vh; }
 .tool h1 { font-size: clamp(2rem, 4.4vw, 3.25rem); margin-bottom: 1.75rem; }
 .load { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
 .field { display: grid; gap: .35rem; font-weight: 600; font-size: .9375rem; flex: 0 1 8rem; } .field.grow { flex: 1 1 18rem; max-width: 32rem; }
@@ -39,6 +39,6 @@
 }
 @media (max-width: 40rem) {
   .pin, .outputs .pin { grid-template-columns: minmax(0, 1fr) 4.9rem 4rem 2rem; row-gap: .3rem; padding-bottom: .6rem; border-bottom: 1px solid #8a6a00; } .heads, .outputs .heads { display: none; }
-  .pin > :nth-child(5) { grid-area: 1 / 4; } .pin > :nth-child(4) { grid-area: 2 / 1; } .pin .leg { grid-area: 2 / 2 / auto / 4; order: 0; background: none; color: var(--ink); text-align: left; font-size: .875rem; } .pin .leg::before { content: 'bits '; } .pin-error { grid-row: 3; }
+  .pin > :nth-child(5) { grid-area: 1 / 4; } .pin > :nth-child(4) { grid-area: 2 / 1; } .pin .leg { grid-area: 2 / 2 / auto / 4; order: 0; background: none; color: var(--ink); text-align: left; font-size: .875rem; } .pin .leg::before { content: attr(data-unit) ' '; } .pin-error { grid-row: 3; }
   .pin input, .pin select { font-size: 1rem; } .import { margin-left: 0; } [role='tab'] { padding: .7rem .7rem; } .load .button { width: 100%; }
 }

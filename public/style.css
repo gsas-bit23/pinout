@@ -15,7 +15,7 @@ h3 { font-size: 1.25rem; }
 p { margin: 0 0 1em; max-width: 62ch; text-wrap: pretty; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 a:hover { text-decoration-thickness: 3px; }
-code, pre { font-family: var(--mono); font-size: 0.9em; }
+code, pre { font-family: var(--mono); font-size: 0.9em; } pre code { font-size: inherit; }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--paper); }
 ::selection { background: var(--ink); color: var(--cover); }

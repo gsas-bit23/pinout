@@ -2,6 +2,7 @@
 // plus ready-compiled harnesses so the site can re-measure the examples without downloading a compiler.
 import { readFileSync, writeFileSync } from 'node:fs'
 import solc from 'solc'
+import { getBlockNumber } from 'viem/actions'
 import { harnessSource, loadCircuit, makeClient, measureGas, parseProfile, solcBytecode, solcJson } from '../src/core/index.ts'
 
 const EXAMPLES = [
@@ -11,7 +12,7 @@ const EXAMPLES = [
   ['mod3-counter', 0, 'Counter with memory'],
 ]
 const client = makeClient()
-const block = Number(await client.getBlockNumber())
+const block = Number(await getBlockNumber(client))
 const rows = []
 const harnesses = {}
 for (const [dir, processor, title] of EXAMPLES) {

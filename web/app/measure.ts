@@ -1,4 +1,4 @@
-import type { PublicClient } from 'viem'
+import type { Client } from 'viem'
 import { harnessSource, measureGas, solcBytecode, solcJson, type GasReport } from '../../src/core/gas.ts'
 import type { FlatCircuit, Hex } from '../../src/core/netlist.ts'
 import type { PinProfile } from '../../src/core/profile.ts'
@@ -23,7 +23,7 @@ function compile(input: string): Promise<string> {
   })
 }
 
-export async function measure(client: PublicClient, c: FlatCircuit, profile: PinProfile, onStage: (s: string) => void): Promise<GasReport> {
+export async function measure(client: Client, c: FlatCircuit, profile: PinProfile, onStage: (s: string) => void): Promise<GasReport> {
   let code: Hex
   if (needsCompiler(profile)) {
     onStage('Compiling your library…')

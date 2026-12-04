@@ -1,5 +1,6 @@
 // Measures live against compiled gas in a single eth_call. The harness exists only inside that call.
-import { encodeFunctionData, decodeFunctionResult, parseAbi, type PublicClient } from 'viem'
+import { encodeFunctionData, decodeFunctionResult, parseAbi, type Client } from 'viem'
+import { call } from 'viem/actions'
 import type { FlatCircuit, Hex } from './netlist.ts'
 import type { PinProfile } from './profile.ts'
 import { generate } from './generate.ts'
@@ -76,11 +77,11 @@ export function solcBytecode(output: string, contract: string): Hex {
   return `0x${o.contracts['Harness.sol'][contract].evm.deployedBytecode.object}`
 }
 
-export async function measureGas(client: PublicClient, c: FlatCircuit, harness: Hex): Promise<GasReport> {
+export async function measureGas(client: Client, c: FlatCircuit, harness: Hex): Promise<GasReport> {
   const compiled = c.gates.length <= 1000
   // A live call costs roughly 2,400 gas per gate; stay inside the node's eth_call gas cap.
   const samples = compiled ? Math.max(1, Math.min(16, Math.floor(35_000_000 / (c.gates.length * 2600 + 60_000)))) : 1
-  const { data } = await client.call({
+  const { data } = await call(client, {
     to: HARNESS,
     data: encodeFunctionData({ abi: harnessAbi, functionName: 'run', args: [BigInt(samples)] }),
     gas: compiled ? 45_000_000n : 200_000_000n,
