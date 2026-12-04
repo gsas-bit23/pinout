@@ -59,7 +59,7 @@ function firstGap(pins: Pin[], bits: number): [number, number] | null {
 
 export function App({ load, measure, initial }: AppProps) {
   const [form, setForm] = useState(initial ?? { processor: '', circuitId: '' })
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(!!initial)
   const [error, setError] = useState('')
   const [live, setLive] = useState<LiveCircuit | null>(null)
   const [profile, setProfile] = useState<PinProfile | null>(null)
@@ -91,7 +91,8 @@ export function App({ load, measure, initial }: AppProps) {
   }
 
   useEffect(() => {
-    if (initial) open(initial.processor, initial.circuitId)
+    // Let the page paint before asking X Layer.
+    if (initial) requestAnimationFrame(() => setTimeout(() => open(initial.processor, initial.circuitId)))
   }, [])
 
   useEffect(() => {
