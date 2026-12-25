@@ -6,20 +6,20 @@
     <main id="main" class="wrap docs">
       <!-- @docs-nav -->
       <article>
-        <h1>Live or compiled</h1>
-        <div class="box" tabindex="0" role="region" aria-label="Mode comparison">
+        <h1 data-zh="实时与编译模式">Live or compiled</h1>
+        <div class="box" tabindex="0" role="region" aria-label="Mode comparison" data-zh-aria-label="模式对比">
           <table class="data">
-            <thead><tr><th scope="col">Mode</th><th scope="col">Use it when</th><th scope="col">What you give up</th></tr></thead>
+            <thead><tr><th scope="col" data-zh="模式">Mode</th><th scope="col" data-zh="适用场景">Use it when</th><th scope="col" data-zh="权衡">What you give up</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Live<br /><code>eval</code>, <code>step</code></th><td>You want the circuit itself to decide. This is the default.</td><td>Gas: roughly 2,300 per gate.</td></tr>
-              <tr><th scope="row">Compiled<br /><code>evalCompiled</code>, <code>stepCompiled</code></th><td>The call sits in a loop or a hook, or must be <code>pure</code>.</td><td>The live circuit is never called. The logic is a copy.</td></tr>
+              <tr><th scope="row" data-zh-html="实时模式<br /><code>eval</code>, <code>step</code>">Live<br /><code>eval</code>, <code>step</code></th><td data-zh="希望由链上电路本身给出结果。这是默认模式。">You want the circuit itself to decide. This is the default.</td><td data-zh="Gas 开销：每个门大约 2,300 Gas。">Gas: roughly 2,300 per gate.</td></tr>
+              <tr><th scope="row" data-zh-html="编译模式<br /><code>evalCompiled</code>, <code>stepCompiled</code>">Compiled<br /><code>evalCompiled</code>, <code>stepCompiled</code></th><td data-zh-html="调用位于循环或 Hook 中，或需要 <code>pure</code> 函数。">The call sits in a loop or a hook, or must be <code>pure</code>.</td><td data-zh="不会调用链上实时电路，逻辑为本地副本。">The live circuit is never called. The logic is a copy.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>Gas is cheap on X Layer, so compiled mode is about fitting inside gas limits more than saving money.</p>
+        <p data-zh="X Layer 上的 Gas 非常便宜，因此编译模式的重点是满足区块/调用 Gas 上限，而不仅仅是省钱。">Gas is cheap on X Layer, so compiled mode is about fitting inside gas limits more than saving money.</p>
 
-        <h2 id="gas">How gas is measured</h2>
-        <p>
+        <h2 id="gas" data-zh="如何测量 Gas">How gas is measured</h2>
+        <p data-zh-html="Pinout 在当前 X Layer 状态上通过单次只读 <code>eth_call</code> 运行一个轻量测试合约，不会部署任何合约。内置示例使用预编译合约；对于其他电路，浏览器会下载 Solidity 编译器（8 MB）并编译你的具体库代码。">
           Pinout runs a small test contract inside a single read-only <code>eth_call</code> on current X Layer state. Nothing is deployed. The
           examples use a ready-compiled contract. For other circuits, your browser downloads the Solidity compiler (8 MB) and compiles your
           exact library.

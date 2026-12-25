@@ -6,12 +6,12 @@
     <main id="main" class="wrap docs">
       <!-- @docs-nav -->
       <article>
-        <h1>Command line</h1>
-        <p>Node 20 or newer. Nothing to install first.</p>
+        <h1 data-zh="命令行">Command line</h1>
+        <p data-zh="需要 Node 20 或更高版本，无需预先安装。">Node 20 or newer. Nothing to install first.</p>
         <pre data-lang="sh"><code>npx github:gsas-bit23/pinout inspect 39 13
 npx github:gsas-bit23/pinout gen 39 13 --name Adder16 --out ./src/adder
 npx github:gsas-bit23/pinout gas 39 13</code></pre>
-        <p>Add <code>--profile pins.json</code> to use your own pin names. For a circuit that isn't taped out yet, use <code>--netlist circuit.json</code>.</p>
+        <p data-zh-html="添加 <code>--profile pins.json</code> 可复用你自己的引脚配置。对于尚未流片的电路，可使用 <code>--netlist circuit.json</code>。">Add <code>--profile pins.json</code> to use your own pin names. For a circuit that isn't taped out yet, use <code>--netlist circuit.json</code>.</p>
         <!-- @docs-pager -->
       </article>
     </main>

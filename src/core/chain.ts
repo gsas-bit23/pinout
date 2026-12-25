@@ -88,3 +88,13 @@ export async function loadCircuit(client: Client, processor: string, circuitId: 
     throw new NetlistError('Decoded netlist disagrees with circuitInfo')
   return { processor: address, circuitId: id, netlist: top.netlist, circuit: top.circuit, flat }
 }
+
+/** Read-only eth_call of eval(circuitId, packedInputs) on the processor contract. */
+export async function evalOnChain(client: Client, processor: Address, circuitId: bigint, inputsHex: Hex): Promise<Hex> {
+  try {
+    return await readContract(client, { address: processor, abi: circuitsAbi, functionName: 'eval', args: [circuitId, inputsHex] })
+  } catch (e) {
+    if (/no circuit|returned no data|revert/i.test(String(e))) throw new Error(`Circuit #${circuitId} could not be evaluated on chain`)
+    throw new Error(NO_ANSWER, { cause: e })
+  }
+}

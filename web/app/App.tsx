@@ -1,18 +1,32 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import type { Address } from 'viem'
 import type { LiveCircuit } from '../../src/core/chain.ts'
 import type { GasReport } from '../../src/core/gas.ts'
 import { generate } from '../../src/core/generate.ts'
-import { evaluate, type FlatCircuit } from '../../src/core/netlist.ts'
+import { evaluate, type FlatCircuit, type Hex } from '../../src/core/netlist.ts'
 import { defaultProfile, parseProfile, validateProfile, type Pin, type PinProfile } from '../../src/core/profile.ts'
-import { highlight, type Lang } from '../highlight.ts'
 import { copyText } from '../copy.ts'
+import { highlight, type Lang } from '../highlight.ts'
 import { circuitKey, exampleFor, EXAMPLES } from './examples.ts'
+import { APP_TEXT, exampleTitle, formatTryError, translateError, translateStage, useLang } from './i18n.ts'
 import { needsCompiler } from './measure.ts'
+import {
+  compareOnChainOutput,
+  decodePins,
+  defaultTryInputs,
+  rangeHint,
+  reconcileTryInputs,
+  runOnce,
+  type DecodedPin,
+  type PinErrorMap,
+  type PinInputValues,
+} from './tryit.ts'
 
 export interface AppProps {
   load: (processor: string, circuitId: string) => Promise<LiveCircuit>
   measure: (c: FlatCircuit, p: PinProfile, onStage: (s: string) => void) => Promise<GasReport>
+  verify?: (processor: Address, circuitId: bigint, inputsHex: Hex) => Promise<Hex>
   initial?: { processor: string; circuitId: string }
 }
 
@@ -57,7 +71,9 @@ function firstGap(pins: Pin[], bits: number): [number, number] | null {
   return null
 }
 
-export function App({ load, measure, initial }: AppProps) {
+export function App({ load, measure, verify, initial }: AppProps) {
+  const lang = useLang()
+  const t = APP_TEXT[lang]
   const [form, setForm] = useState(initial ?? { processor: '', circuitId: '' })
   const [busy, setBusy] = useState(!!initial)
   const [error, setError] = useState('')
@@ -81,7 +97,10 @@ export function App({ load, measure, initial }: AppProps) {
       if (!live || circuitKey(live) !== key) setMeasured(false)
       setLive(c)
       setProfile(next ? { ...next, circuit: where } : defaultProfile(`Circuit${c.circuitId}`, where, c.flat))
-      history.replaceState(null, '', `?p=${encodeURIComponent(processor)}&c=${encodeURIComponent(circuitId)}`)
+      const params = new URLSearchParams(location.search)
+      params.set('p', processor)
+      params.set('c', circuitId)
+      history.replaceState(null, '', `?${params.toString()}`)
     } catch (e) {
       if (mine !== turn.current) return
       setLive(null)
@@ -120,7 +139,7 @@ export function App({ load, measure, initial }: AppProps) {
   return (
     <>
       <Steps done={[!!live, ready, ready, measured]} />
-      <Panel id="load" step={1} title="Load">
+      <Panel id="load" step={1} title={t.loadTitle}>
         <form
           class="load"
           onSubmit={(e) => {
@@ -129,38 +148,38 @@ export function App({ load, measure, initial }: AppProps) {
           }}
         >
           <label class="field grow">
-            Processor number or address
+            {t.processorLabel}
             <input required autocomplete="off" spellcheck={false} placeholder="39" value={form.processor} onInput={(e) => setForm({ ...form, processor: e.currentTarget.value })} />
           </label>
           <label class="field">
-            Circuit id
+            {t.circuitIdLabel}
             <input required autocomplete="off" inputMode="numeric" placeholder="13" value={form.circuitId} onInput={(e) => setForm({ ...form, circuitId: e.currentTarget.value })} />
           </label>
-          <button class="btn" disabled={busy}>{busy ? 'Reading X Layer…' : 'Load circuit'}</button>
+          <button class="btn" disabled={busy}>{busy ? t.readingBtn : t.loadBtn}</button>
           <label class="btn outline import">
-            Import pins.json
+            {t.importBtn}
             <input type="file" accept="application/json,.json" onChange={(e) => importFile(e.currentTarget)} />
           </label>
         </form>
         {error && (
           <>
-            <p class="error" role="alert">{error}</p>
-            <p>Check both numbers, or open an example.</p>
+            <p class="error" role="alert">{translateError(error, lang)}</p>
+            <p>{t.loadErrorHint}</p>
           </>
         )}
         <div class="examples" role="group" aria-labelledby="ex">
-          <span id="ex">Examples</span>
+          <span id="ex">{t.examplesLabel}</span>
           {EXAMPLES.map((x) => (
             <button type="button" aria-pressed={!!live && circuitKey(live) === circuitKey(x.profile.circuit)} disabled={busy} onClick={() => open(x.processor, x.circuitId)}>
-              {x.title}
+              {exampleTitle(x.title, lang)}
             </button>
           ))}
         </div>
       </Panel>
-      {busy && !live && <div class="panel reading" role="status">Reading the circuit from X Layer…</div>}
+      {busy && !live && <div class="panel reading" role="status">{t.readingStatus}</div>}
       {live && profile && (
         <div class={busy ? 'stale' : ''}>
-          <Workbench key={circuitKey(live)} live={live} profile={profile} setProfile={setProfile} measure={measure} onMeasured={setMeasured} />
+          <Workbench key={circuitKey(live)} live={live} profile={profile} setProfile={setProfile} measure={measure} verify={verify} onMeasured={setMeasured} />
         </div>
       )}
     </>
@@ -168,12 +187,14 @@ export function App({ load, measure, initial }: AppProps) {
 }
 
 function Steps({ done }: { done: boolean[] }) {
+  const lang = useLang()
+  const t = APP_TEXT[lang]
   const current = done.indexOf(false)
   return (
-    <ol class="steps" aria-label="Progress">
-      {['Load', 'Name pins', 'Generate', 'Gas'].map((label, i) => {
+    <ol class="steps" aria-label={t.progressAria}>
+      {t.steps.map((label, i) => {
         const reachable = i === 0 || done[0]
-        const inner = <><i aria-hidden="true">{done[i] ? '✓' : i + 1}</i>{label}{done[i] && <span class="sr"> (done)</span>}</>
+        const inner = <><i aria-hidden="true">{done[i] ? '✓' : i + 1}</i>{label}{done[i] && <span class="sr">{t.stepDoneSr}</span>}</>
         return (
           <li class={done[i] ? 'done' : ''} aria-current={i === current ? 'step' : undefined}>
             {reachable ? <a href={['#load', '#pins', '#files', '#gas'][i]}>{inner}</a> : <span>{inner}</span>}
@@ -184,18 +205,27 @@ function Steps({ done }: { done: boolean[] }) {
   )
 }
 
-function Panel({ id, step, title, side, children }: { id: string; step: number; title: string; side?: string; children: ComponentChildren }) {
+function Panel({ id, step, title, side, children }: { id: string; step?: number; title: string; side?: string; children: ComponentChildren }) {
   return (
     <section class="panel" id={id} aria-label={title}>
-      <h2><i aria-hidden="true">{step}</i>{title}{side && <small>{side}</small>}</h2>
+      <h2>{step !== undefined && <i aria-hidden="true">{step}</i>}{title}{side && <small>{side}</small>}</h2>
       {children}
     </section>
   )
 }
 
-interface BenchProps { live: LiveCircuit; profile: PinProfile; setProfile: (p: PinProfile) => void; measure: AppProps['measure']; onMeasured: (done: boolean) => void }
+interface BenchProps {
+  live: LiveCircuit
+  profile: PinProfile
+  setProfile: (p: PinProfile) => void
+  measure: AppProps['measure']
+  verify?: AppProps['verify']
+  onMeasured: (done: boolean) => void
+}
 
-function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProps) {
+function Workbench({ live, profile, setProfile, measure, verify, onMeasured }: BenchProps) {
+  const lang = useLang()
+  const t = APP_TEXT[lang]
   const c = live.flat
   const [bits, setBits] = useState(0n)
   const [state, setState] = useState(0n)
@@ -221,7 +251,8 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
   const bank = (g: Group, count: number) => {
     const pins = profile[g]
     const gap = firstGap(pins, count)
-    const side = g === 'inputs' ? 'Input' : 'Output'
+    const heading = g === 'inputs' ? t.inputsHeading : t.outputsHeading
+    const side = g === 'inputs' ? t.inputSide : t.outputSide
     const edit = (i: number, patch: Partial<Pin>) => {
       const shift = patch.bitWidth ? patch.bitWidth - pins[i]!.bitWidth : 0
       setPins(g, pins.map((p, k) => (k === i ? { ...p, ...patch } : k > i && shift ? { ...p, bitOffset: p.bitOffset + shift } : p)))
@@ -236,9 +267,18 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
       return row ? Number(row.dataset.pin) : -1
     }
     return (
-      <section class={`bank ${g}`} aria-label={`${side}s`}>
-        <h3>{side}s</h3>
-        {pins.length > 0 && <div class="pin heads" aria-hidden="true"><span /><span>Bits</span><span>Name</span><span>Type</span><span>Width</span><span>{g === 'inputs' ? 'Try' : 'Answer'}</span></div>}
+      <section class={`bank ${g}`} aria-label={heading}>
+        <h3>{heading}</h3>
+        {pins.length > 0 && (
+          <div class="pin heads" aria-hidden="true">
+            <span />
+            <span>{t.bitsHead}</span>
+            <span>{t.nameHead}</span>
+            <span>{t.typeHead}</span>
+            <span>{t.widthHead}</span>
+            <span>{g === 'inputs' ? t.tryHead : t.answerHead}</span>
+          </div>
+        )}
         {pins.map((p, i) => {
           const bad = issues.find((x) => x.where === g && x.index === i)
           const label = `${side} ${i + 1}`
@@ -246,7 +286,7 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
             <div class={`pin${drag?.g === g && drag.i === i ? ' dragging' : ''}`} key={i} data-pin={i}>
               <button
                 type="button" class="grip" disabled={pins.length < 2}
-                aria-label={`Move ${p.name || label}. Press the up or down arrow key`}
+                aria-label={t.moveAria(p.name || label)}
                 onKeyDown={(e) => {
                   const to = { ArrowUp: i - 1, ArrowDown: i + 1 }[e.key]
                   if (to === undefined) return
@@ -268,9 +308,9 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
                 <svg viewBox="0 0 10 16" aria-hidden="true"><path d="M1 2h2v2H1zm6 0h2v2H7zM1 7h2v2H1zm6 0h2v2H7zM1 12h2v2H1zm6 0h2v2H7z" /></svg>
               </button>
               <span class="bits" aria-hidden="true">{range(p)}</span>
-              <input aria-label={`${label} name`} aria-invalid={!!bad} aria-describedby={bad ? `${g}-${i}-error` : undefined} spellcheck={false} autocomplete="off" value={p.name} onInput={(e) => edit(i, { name: e.currentTarget.value })} />
+              <input aria-label={t.pinNameAria(label)} aria-invalid={!!bad} aria-describedby={bad ? `${g}-${i}-error` : undefined} spellcheck={false} autocomplete="off" value={p.name} onInput={(e) => edit(i, { name: e.currentTarget.value })} />
               <select
-                aria-label={`${label} type`}
+                aria-label={t.pinTypeAria(label)}
                 value={p.type}
                 onChange={(e) => edit(i, e.currentTarget.value === 'boolean' ? { type: 'boolean', bitWidth: 1 } : { type: 'uint' })}
               >
@@ -278,39 +318,39 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
                 <option value="uint">uint</option>
               </select>
               <input
-                aria-label={`${label} width in bits`}
+                aria-label={t.pinWidthAria(label)}
                 type="number" min={1} max={count} value={p.bitWidth}
                 onChange={(e) => {
                   const w = Math.max(1, Math.min(count, Math.trunc(e.currentTarget.valueAsNumber) || 1))
                   edit(i, { bitWidth: w, type: w > 1 ? 'uint' : p.type })
                 }}
               />
-              <span class="small-label" aria-hidden="true">{g === 'inputs' ? 'Try' : 'Answer'}</span>
+              <span class="small-label" aria-hidden="true">{g === 'inputs' ? t.tryHead : t.answerHead}</span>
               {g === 'outputs' ? (
-                <output aria-label={`${p.name} answer`}>{p.type === 'boolean' ? String(value(result.outputs, p) === 1n) : value(result.outputs, p).toString()}</output>
+                <output aria-label={t.answerAria(p.name)}>{p.type === 'boolean' ? String(value(result.outputs, p) === 1n) : value(result.outputs, p).toString()}</output>
               ) : p.type === 'boolean' ? (
-                <label class="check"><input type="checkbox" aria-label={`Try ${p.name}`} checked={value(bits, p) === 1n} onChange={(e) => poke(p, e.currentTarget.checked ? 1n : 0n)} /></label>
+                <label class="check"><input type="checkbox" aria-label={t.tryAria(p.name)} checked={value(bits, p) === 1n} onChange={(e) => poke(p, e.currentTarget.checked ? 1n : 0n)} /></label>
               ) : (
                 <input
-                  aria-label={`Try ${p.name}`} inputMode="numeric" autocomplete="off" value={value(bits, p).toString()}
+                  aria-label={t.tryAria(p.name)} inputMode="numeric" autocomplete="off" value={value(bits, p).toString()}
                   onInput={(e) => {
-                    const t = e.currentTarget.value.trim()
-                    const v = /^\d{0,78}$/.test(t) ? BigInt(t || 0) : -1n
+                    const tVal = e.currentTarget.value.trim()
+                    const v = /^\d{0,78}$/.test(tVal) ? BigInt(tVal || 0) : -1n
                     const ok = v >= 0n && v < 1n << BigInt(p.bitWidth)
                     if (ok) poke(p, v)
                     else e.currentTarget.value = value(bits, p).toString()
                   }}
                 />
               )}
-              <button type="button" class="remove" aria-label={`Remove ${p.name || label}`} onClick={() => setPins(g, pins.filter((_, k) => k !== i))}>×</button>
-              {bad && <p class="pin-error" id={`${g}-${i}-error`}>{bad.message}</p>}
+              <button type="button" class="remove" aria-label={t.removeAria(p.name || label)} onClick={() => setPins(g, pins.filter((_, k) => k !== i))}>×</button>
+              {bad && <p class="pin-error" id={`${g}-${i}-error`}>{translateError(bad.message, lang)}</p>}
             </div>
           )
         })}
-        {!count && <p>This circuit has no inputs. It runs on its own memory.</p>}
+        {!count && <p>{t.noInputsNote}</p>}
         {gap && (
           <p class="gap">
-            {gap[0] === gap[1] ? `Bit ${gap[0]} has no name.` : `Bits ${gap[0]}–${gap[1]} have no name.`}{' '}
+            {gap[0] === gap[1] ? t.gapSingle(gap[0]) : t.gapRange(gap[0], gap[1])}{' '}
             <button
               type="button" class="link"
               onClick={() => {
@@ -321,7 +361,7 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
                 setPins(g, [...pins, { name: `pin${k}`, bitOffset: gap[0], bitWidth: width, type: width === 1 ? 'boolean' : 'uint' } as Pin].sort((a, b) => a.bitOffset - b.bitOffset))
               }}
             >
-              Add a pin
+              {t.addPin}
             </button>
           </p>
         )}
@@ -332,17 +372,17 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
   const parts = [`${n(c.counts.nand)} NAND`, c.counts.latch && `${n(c.counts.latch)} LATCH`, c.counts.ref && `${n(c.counts.ref)} REF`].filter(Boolean).join(', ')
   return (
     <>
-      <Panel id="pins" step={2} title="Name pins" side={`Circuit #${live.circuitId}, ${parts}`}>
+      <Panel id="pins" step={2} title={t.namePinsTitle} side={t.circuitSide(live.circuitId, parts)}>
         <div class="setup">
           <label class="field">
-            Library name
+            {t.libraryName}
             <input spellcheck={false} autocomplete="off" value={profile.name} aria-invalid={issues.some((i) => i.where === 'name')} onInput={(e) => setProfile({ ...profile, name: e.currentTarget.value })} />
           </label>
           {c.nState > 0 && (
             <div class="memory">
-              <p>Memory {profile.state.length ? profile.state.map((p) => <><span>{p.name}</span><output>{value(state, p).toString()}</output></>) : <output>{state.toString()}</output>}</p>
-              <button type="button" class="btn second small" onClick={() => setState(result.state)}>Next beat</button>
-              <button type="button" class="btn second small" onClick={() => setState(0n)}>Reset</button>
+              <p>{t.memoryLabel} {profile.state.length ? profile.state.map((p) => <><span>{p.name}</span><output>{value(state, p).toString()}</output></>) : <output>{state.toString()}</output>}</p>
+              <button type="button" class="btn second small" onClick={() => setState(result.state)}>{t.nextBeat}</button>
+              <button type="button" class="btn second small" onClick={() => setState(0n)}>{t.reset}</button>
             </div>
           )}
         </div>
@@ -350,22 +390,23 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
           {bank('inputs', c.nIn)}
           {bank('outputs', c.nOut)}
         </div>
-        {issues.filter((i) => i.index < 0).map((i) => <p class="error" role="alert">{i.message}</p>)}
+        {issues.filter((i) => i.index < 0).map((i) => <p class="error" role="alert">{translateError(i.message, lang)}</p>)}
       </Panel>
-      <Panel id="files" step={3} title="Generate">
-        {failure && <p class="error" role="alert">{failure}</p>}
+      <TryIt live={live} profile={profile} hasIssues={issues.length > 0} verify={verify} />
+      <Panel id="files" step={3} title={t.generateTitle}>
+        {failure && <p class="error" role="alert">{translateError(failure, lang)}</p>}
         {output ? (
           <Files
             files={[
-              { tab: 'Library', name: `${output.libraryName}.sol`, text: output.library, lang: 'sol' },
-              { tab: 'Test', name: `${output.libraryName}.t.sol`, text: output.test, lang: 'sol' },
-              { tab: 'Pins', name: 'pins.json', text: output.profile, lang: 'json' },
-              { tab: 'Read me', name: 'README.md', text: output.readme, lang: 'md' },
+              { tab: t.tabs[0], name: `${output.libraryName}.sol`, text: output.library, lang: 'sol' },
+              { tab: t.tabs[1], name: `${output.libraryName}.t.sol`, text: output.test, lang: 'sol' },
+              { tab: t.tabs[2], name: 'pins.json', text: output.profile, lang: 'json' },
+              { tab: t.tabs[3], name: 'README.md', text: output.readme, lang: 'md' },
             ]}
             rights={!output.compiledUnavailable}
           />
         ) : (
-          !failure && <p>Fix the marked pins to see the code.</p>
+          !failure && <p>{t.fixPinsCode}</p>
         )}
       </Panel>
       {output && <Gas c={c} profile={profile} measure={measure} note={output.compiledUnavailable} onMeasured={onMeasured} />}
@@ -373,7 +414,324 @@ function Workbench({ live, profile, setProfile, measure, onMeasured }: BenchProp
   )
 }
 
+interface TryItProps {
+  live: LiveCircuit
+  profile: PinProfile
+  hasIssues: boolean
+  verify?: AppProps['verify']
+}
+
+interface TrySnapshot {
+  inputHex: Hex
+  outputHex: Hex
+  outputWord: bigint
+  nextStateHex: Hex
+  outputs: DecodedPin[]
+}
+
+function TryIt({ live, profile, hasIssues, verify }: TryItProps) {
+  const lang = useLang()
+  const t = APP_TEXT[lang]
+  const c = live.flat
+  const stateful = c.nState > 0
+
+  const [rawInputs, setRawInputs] = useState<PinInputValues>(() => defaultTryInputs(profile))
+  const [errors, setErrors] = useState<PinErrorMap>({})
+  const [tryState, setTryState] = useState(0n)
+  const [beat, setBeat] = useState(0)
+  const [snapshot, setSnapshot] = useState<TrySnapshot | null>(() => {
+    if (stateful || hasIssues) return null
+    const init = runOnce(c, profile, defaultTryInputs(profile), 0n)
+    return init.ok
+      ? { inputHex: init.inputHex, outputHex: init.outputHex, outputWord: init.outputWord, nextStateHex: init.nextStateHex, outputs: init.outputs }
+      : null
+  })
+  const [showRaw, setShowRaw] = useState(false)
+  const [verifying, setVerifying] = useState(false)
+  const [verifyResult, setVerifyResult] = useState<{ matches: boolean; hex: Hex } | null>(null)
+  const [verifyError, setVerifyError] = useState('')
+
+  const pinSignature = useMemo(
+    () =>
+      JSON.stringify([
+        profile.inputs.map((p) => [p.name, p.bitOffset, p.bitWidth, p.type]),
+        profile.outputs.map((p) => [p.name, p.bitOffset, p.bitWidth, p.type]),
+        profile.state.map((p) => [p.name, p.bitOffset, p.bitWidth, p.type]),
+      ]),
+    [profile],
+  )
+
+  useEffect(() => {
+    const nextVals = reconcileTryInputs(profile.inputs, rawInputs)
+    setRawInputs(nextVals)
+    setVerifyResult(null)
+    setVerifyError('')
+    if (hasIssues) {
+      setErrors({})
+      return
+    }
+    if (!stateful) {
+      const res = runOnce(c, profile, nextVals, 0n)
+      if (res.ok) {
+        setErrors({})
+        setSnapshot({ inputHex: res.inputHex, outputHex: res.outputHex, outputWord: res.outputWord, nextStateHex: res.nextStateHex, outputs: res.outputs })
+      } else {
+        setErrors(res.errors)
+        setSnapshot(null)
+      }
+    }
+  }, [pinSignature, hasIssues])
+
+  function updateInput(name: string, val: string | boolean) {
+    const next = { ...rawInputs, [name]: val }
+    setRawInputs(next)
+    setVerifyResult(null)
+    setVerifyError('')
+    if (!stateful) {
+      const res = runOnce(c, profile, next, 0n)
+      if (res.ok) {
+        setErrors({})
+        setSnapshot({ inputHex: res.inputHex, outputHex: res.outputHex, outputWord: res.outputWord, nextStateHex: res.nextStateHex, outputs: res.outputs })
+      } else {
+        setErrors(res.errors)
+        setSnapshot(null)
+      }
+    } else if (errors[name]) {
+      const copy = { ...errors }
+      delete copy[name]
+      setErrors(copy)
+    }
+  }
+
+  function handleRun() {
+    setVerifyResult(null)
+    setVerifyError('')
+    const res = runOnce(c, profile, rawInputs, 0n)
+    if (!res.ok) {
+      setErrors(res.errors)
+      setSnapshot(null)
+      return
+    }
+    setErrors({})
+    setSnapshot({ inputHex: res.inputHex, outputHex: res.outputHex, outputWord: res.outputWord, nextStateHex: res.nextStateHex, outputs: res.outputs })
+  }
+
+  function handleStep() {
+    const res = runOnce(c, profile, rawInputs, tryState)
+    if (!res.ok) {
+      setErrors(res.errors)
+      return
+    }
+    setErrors({})
+    setTryState(res.nextStateWord)
+    setBeat((b) => b + 1)
+    setSnapshot({ inputHex: res.inputHex, outputHex: res.outputHex, outputWord: res.outputWord, nextStateHex: res.nextStateHex, outputs: res.outputs })
+  }
+
+  function handleReset() {
+    setTryState(0n)
+    setBeat(0)
+    setSnapshot(null)
+    setErrors({})
+  }
+
+  async function handleVerify() {
+    if (!verify) return
+    setVerifyResult(null)
+    setVerifyError('')
+    const res = runOnce(c, profile, rawInputs, 0n)
+    if (!res.ok) {
+      setErrors(res.errors)
+      setSnapshot(null)
+      return
+    }
+    setErrors({})
+    setSnapshot({ inputHex: res.inputHex, outputHex: res.outputHex, outputWord: res.outputWord, nextStateHex: res.nextStateHex, outputs: res.outputs })
+    setVerifying(true)
+    try {
+      const onChainHex = await verify(live.processor, live.circuitId, res.inputHex)
+      const cmp = compareOnChainOutput(onChainHex, c.nOut, res.outputWord)
+      setVerifyResult({ matches: cmp.matches, hex: onChainHex })
+    } catch (e) {
+      setVerifyError(message(e))
+    }
+    setVerifying(false)
+  }
+
+  const currentStatePins = useMemo(() => decodePins(profile.state, tryState), [profile.state, tryState])
+  const side = stateful ? t.trySideStateful(c.nState) : t.trySideComb
+
+  return (
+    <Panel id="try" title={t.tryTitle} side={side}>
+      {hasIssues ? (
+        <p>{t.tryFixPins}</p>
+      ) : (
+        <div class="try-body">
+          <form
+            class="try-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (stateful) handleStep()
+              else handleRun()
+            }}
+          >
+            {c.nIn === 0 ? (
+              <p class="try-note">{t.tryNoInputs}</p>
+            ) : profile.inputs.length === 0 ? (
+              <p class="try-note">{t.tryNoNamedInputs}</p>
+            ) : (
+              <div class="try-inputs">
+                {profile.inputs.map((pin) => {
+                  const err = errors[pin.name]
+                  const fieldId = `try-in-${pin.name}`
+                  const errId = `try-err-${pin.name}`
+                  if (pin.type === 'boolean') {
+                    const checked = Boolean(rawInputs[pin.name])
+                    return (
+                      <div class="try-field try-field-bool" key={pin.name}>
+                        <label class="try-bool" for={fieldId}>
+                          <span class="check">
+                            <input
+                              id={fieldId}
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => updateInput(pin.name, e.currentTarget.checked)}
+                            />
+                          </span>
+                          <span class="try-pin-name">{pin.name}</span>{' '}
+                          <code class="try-bool-val">{checked ? 'true' : 'false'}</code>
+                        </label>
+                      </div>
+                    )
+                  }
+                  return (
+                    <div class="try-field" key={pin.name}>
+                      <label class="field" for={fieldId}>
+                        <span class="try-label-row">
+                          <span class="try-pin-name">{pin.name}</span>{' '}
+                          <span class="try-hint">{rangeHint(pin.bitWidth)}</span>
+                        </span>
+                        <input
+                          id={fieldId}
+                          inputMode="numeric"
+                          autocomplete="off"
+                          spellcheck={false}
+                          value={String(rawInputs[pin.name] ?? '')}
+                          aria-invalid={!!err}
+                          aria-describedby={err ? errId : undefined}
+                          onInput={(e) => updateInput(pin.name, e.currentTarget.value)}
+                        />
+                      </label>
+                      {err && <p class="try-error" id={errId} role="alert">{formatTryError(err, lang)}</p>}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            <div class="try-actions">
+              {stateful ? (
+                <>
+                  <button type="submit" class="btn">{t.tryStep}</button>
+                  <button type="button" class="btn second" onClick={handleReset}>{t.tryReset}</button>
+                </>
+              ) : (
+                <>
+                  <button type="submit" class="btn">{t.tryRun}</button>
+                  {verify && (
+                    <button type="button" class="btn second" disabled={verifying} onClick={handleVerify}>
+                      {verifying ? t.tryVerifying : t.tryVerify}
+                    </button>
+                  )}
+                </>
+              )}
+              <label class="try-raw-toggle">
+                <span class="check">
+                  <input type="checkbox" checked={showRaw} onChange={(e) => setShowRaw(e.currentTarget.checked)} />
+                </span>
+                <span>{t.tryShowBytes}</span>
+              </label>
+            </div>
+          </form>
+
+          <div class="try-results" aria-live="polite">
+            {stateful && (
+              <div class="try-state-bar">
+                <span class="try-section-label">{t.tryStateLabel}</span>
+                <span class="try-beat">{t.tryBeatCount(beat)}</span>
+                <dl class="try-kv">
+                  {currentStatePins.length > 0 ? (
+                    currentStatePins.map((p) => (
+                      <div key={p.name}>
+                        <dt>{p.name}</dt>
+                        <dd data-try-state={p.name}>{p.display}</dd>
+                      </div>
+                    ))
+                  ) : (
+                    <div>
+                      <dt>{t.tryStateWord}</dt>
+                      <dd data-try-state="word">{tryState.toString()}</dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            )}
+
+            <div class="try-outputs-box">
+              <span class="try-section-label">{t.tryOutputsLabel}</span>
+              {stateful && !snapshot && <p class="try-note">{t.tryBeforeStep}</p>}
+              <dl class="try-kv">
+                {profile.outputs.map((pin) => {
+                  const found = snapshot?.outputs.find((o) => o.name === pin.name)
+                  return (
+                    <div key={pin.name}>
+                      <dt>{pin.name}</dt>
+                      <dd data-try-output={pin.name}>{found ? found.display : '—'}</dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            </div>
+
+            {showRaw && (
+              <div class="try-raw">
+                <dl class="try-raw-kv">
+                  <div>
+                    <dt>{t.tryRawIn}</dt>
+                    <dd><code>{snapshot ? snapshot.inputHex : '—'}</code></dd>
+                  </div>
+                  <div>
+                    <dt>{t.tryRawOut}</dt>
+                    <dd><code>{snapshot ? snapshot.outputHex : '—'}</code></dd>
+                  </div>
+                  {stateful && (
+                    <div>
+                      <dt>{t.tryRawState}</dt>
+                      <dd><code>{snapshot ? snapshot.nextStateHex : '—'}</code></dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            )}
+
+            {verifyResult && (
+              <div class={`try-verify ${verifyResult.matches ? 'match' : 'mismatch'}`} role="status">
+                <span class="try-badge">{verifyResult.matches ? t.tryMatch : t.tryMismatch}</span>
+                <span class="try-returned">{t.tryReturned}: <code>{verifyResult.hex}</code></span>
+              </div>
+            )}
+
+            {verifyError && <p class="error" role="alert">{translateError(verifyError, lang)}</p>}
+          </div>
+        </div>
+      )}
+    </Panel>
+  )
+}
+
 function Gas({ c, profile, measure, note, onMeasured }: { c: FlatCircuit; profile: PinProfile; measure: AppProps['measure']; note: string | null; onMeasured: (done: boolean) => void }) {
+  const lang = useLang()
+  const t = APP_TEXT[lang]
   const [report, setReport] = useState<GasReport | null>(null)
   const [stage, setStage] = useState('')
   const [error, setError] = useState('')
@@ -398,33 +756,31 @@ function Gas({ c, profile, measure, note, onMeasured }: { c: FlatCircuit; profil
   const bar = (label: string, gas: number, cls: string) => (
     <div class="meter">
       <dt>{label}</dt>
-      <dd><span class={`bar ${cls}`} style={`--w:${(100 * gas) / report!.liveGas}%`} />{n(gas)} gas</dd>
+      <dd><span class={`bar ${cls}`} style={`--w:${(100 * gas) / report!.liveGas}%`} />{n(gas)} {t.gasUnit}</dd>
     </div>
   )
   return (
-    <Panel id="gas" step={4} title="Gas">
+    <Panel id="gas" step={4} title={t.gasTitle}>
       <div aria-live="polite">
         {report && (
           <>
             <dl>
-              {bar('Live', report.liveGas, 'live')}
-              {report.compiledGas !== null && bar('Compiled', report.compiledGas, 'compiled')}
+              {bar(t.gasLive, report.liveGas, 'live')}
+              {report.compiledGas !== null && bar(t.gasCompiled, report.compiledGas, 'compiled')}
             </dl>
             {report.compiledGas !== null && (
-              <p>
-                Compiled mode uses {Math.round(report.liveGas / report.compiledGas)}× less gas. The two modes agreed on {report.matches} of {report.samples} sampled calls.
-              </p>
+              <p>{t.gasSummary(Math.round(report.liveGas / report.compiledGas), report.matches, report.samples)}</p>
             )}
           </>
         )}
-        {stage && <p>{stage}</p>}
+        {stage && <p>{translateStage(stage, lang)}</p>}
       </div>
-      {error && <p class="error" role="alert">{error}</p>}
-      {note && <p>{note}</p>}
+      {error && <p class="error" role="alert">{translateError(error, lang)}</p>}
+      {note && <p>{translateError(note, lang)}</p>}
       {!stage && (heavy || report || error) && (
         <p class="again">
-          <button type="button" class={report ? 'btn outline' : 'btn'} onClick={run}>{report ? 'Measure again' : 'Measure gas on X Layer'}</button>
-          {heavy && <span>Downloads the Solidity compiler (8 MB).</span>}
+          <button type="button" class={report ? 'btn outline' : 'btn'} onClick={run}>{report ? t.measureAgain : t.measureOnXLayer}</button>
+          {heavy && <span>{t.downloadsCompiler}</span>}
         </p>
       )}
     </Panel>
@@ -432,6 +788,8 @@ function Gas({ c, profile, measure, note, onMeasured }: { c: FlatCircuit; profil
 }
 
 function Files({ files, rights }: { files: { tab: string; name: string; text: string; lang: Lang }[]; rights: boolean }) {
+  const lang = useLang()
+  const t = APP_TEXT[lang]
   const [tab, setTab] = useState(0)
   const [saved, setSaved] = useState('')
   const file = files[tab]!
@@ -449,26 +807,26 @@ function Files({ files, rights }: { files: { tab: string; name: string; text: st
     a.download = file.name
     a.click()
     URL.revokeObjectURL(a.href)
-    setSaved(`Saved ${file.name}`)
+    setSaved(t.saved(file.name))
     setTimeout(() => setSaved(''), 2000)
   }
   return (
     <>
       <div class="code-top">
-        <div role="tablist" aria-label="Generated files" onKeyDown={keys}>
+        <div role="tablist" aria-label={t.filesAria} onKeyDown={keys}>
           {files.map((f, i) => (
             <button type="button" role="tab" id={`tab${i}`} aria-selected={i === tab} aria-controls="file" tabIndex={i === tab ? 0 : -1} onClick={() => setTab(i)}>{f.tab}</button>
           ))}
         </div>
         <div class="fileactions">
           <span role="status">{saved}</span>
-          <button type="button" class="copy" key={`copy${tab}`} onClick={(e) => copyText(e.currentTarget, file.text)}>Copy</button>
-          <button type="button" class="copy" onClick={download}>Download</button>
+          <button type="button" class="copy" key={`copy${tab}-${lang}`} onClick={(e) => copyText(e.currentTarget, file.text)}>{t.copy}</button>
+          <button type="button" class="copy" onClick={download}>{t.download}</button>
         </div>
       </div>
       <pre id="file" role="tabpanel" aria-labelledby={`tab${tab}`} tabIndex={0}><code dangerouslySetInnerHTML={{ __html: html }} /></pre>
-      <p class="run">Add the first three to your Foundry project, then run <code>forge test --fork-url https://rpc.xlayer.tech</code></p>
-      {rights && <p class="run">Compiled mode copies this circuit's logic. If someone else designed it, check that you may reuse it.</p>}
+      <p class="run">{t.runFoundry} <code>forge test --fork-url https://rpc.xlayer.tech</code></p>
+      {rights && <p class="run">{t.rightsNote}</p>}
     </>
   )
 }

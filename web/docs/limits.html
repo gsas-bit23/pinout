@@ -6,21 +6,21 @@
     <main id="main" class="wrap docs">
       <!-- @docs-nav -->
       <article>
-        <h1>Limits and safety</h1>
-        <h2 id="limits">Limits</h2>
+        <h1 data-zh="限制与安全">Limits and safety</h1>
+        <h2 id="limits" data-zh="限制">Limits</h2>
         <ul>
-          <li>Up to 256 inputs, 256 outputs and 256 state bits.</li>
-          <li>Compiled mode stops at 1,000 gates, because larger ones approach the contract size limit. Live mode still works.</li>
-          <li>Circuits that use other circuits (REF) are supported and expanded in compiled mode.</li>
-          <li>Pinout reads circuits of up to 50,000 gates.</li>
+          <li data-zh="最多支持 256 个输入位、256 个输出位与 256 个状态位。">Up to 256 inputs, 256 outputs and 256 state bits.</li>
+          <li data-zh="编译模式在 1,000 个门处停止，以避免接近合约字节码大小上限；实时模式不受此限制。">Compiled mode stops at 1,000 gates, because larger ones approach the contract size limit. Live mode still works.</li>
+          <li data-zh="支持引用其他电路（REF）的电路，并在编译模式下自动展开。">Circuits that use other circuits (REF) are supported and expanded in compiled mode.</li>
+          <li data-zh="Pinout 最多可读取 50,000 个门的电路。">Pinout reads circuits of up to 50,000 gates.</li>
         </ul>
 
-        <h2 id="safety">Safety</h2>
+        <h2 id="safety" data-zh="安全提示">Safety</h2>
         <ul>
-          <li>Pinout never connects a wallet, signs or sends a transaction.</li>
-          <li>Pin names are your reading of the circuit. Naming a pin <code>approved</code> doesn't prove that's what it means.</li>
-          <li>Compiled mode copies a circuit's logic. If someone else designed it, check that you may reuse it.</li>
-          <li>Run the generated test before you deploy. The output has not been audited.</li>
+          <li data-zh="Pinout 从不连接钱包，也不会签名或发送交易。">Pinout never connects a wallet, signs or sends a transaction.</li>
+          <li data-zh-html="引脚名称代表你对电路的理解：把某个引脚命名为 <code>approved</code> 并不证明它真的代表批准。">Pin names are your reading of the circuit. Naming a pin <code>approved</code> doesn't prove that's what it means.</li>
+          <li data-zh="编译模式会复制电路的逻辑。如果电路由他人设计，请确认你有权复用。">Compiled mode copies a circuit's logic. If someone else designed it, check that you may reuse it.</li>
+          <li data-zh="部署前请先运行生成的 Foundry 测试。生成的代码未经审计。">Run the generated test before you deploy. The output has not been audited.</li>
         </ul>
         <!-- @docs-pager -->
       </article>

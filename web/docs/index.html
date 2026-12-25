@@ -6,16 +6,16 @@
     <main id="main" class="wrap docs">
       <!-- @docs-nav -->
       <article>
-        <h1>Quick start</h1>
-        <p class="lead">Pinout reads a TapeOut circuit from X Layer, lets you name its pins, and writes Solidity that calls it with ordinary values.</p>
+        <h1 data-zh="快速开始">Quick start</h1>
+        <p class="lead" data-zh="Pinout 从 X Layer 读取 TapeOut 电路，让你为引脚命名，并生成可用常规变量调用的 Solidity 库。">Pinout reads a TapeOut circuit from X Layer, lets you name its pins, and writes Solidity that calls it with ordinary values.</p>
         <ol>
-          <li>Open the <a href="/app/">generator</a> and enter a processor number and circuit id, or pick an example.</li>
-          <li>Name each pin. Type values into the inputs and check that the outputs say what you expect.</li>
-          <li>Download the library and its test into your Foundry project.</li>
-          <li>Run the test against mainnet state:</li>
+          <li data-zh-html='打开<a href="/app/">生成器</a>，输入处理器编号与电路 ID，或直接选择一个示例。'>Open the <a href="/app/">generator</a> and enter a processor number and circuit id, or pick an example.</li>
+          <li data-zh="为每个引脚命名。在输入框里填入数值，确认输出结果符合预期。">Name each pin. Type values into the inputs and check that the outputs say what you expect.</li>
+          <li data-zh="下载生成的 Solidity 库与测试文件，放入你的 Foundry 项目。">Download the library and its test into your Foundry project.</li>
+          <li data-zh="针对主网状态运行测试：">Run the test against mainnet state:</li>
         </ol>
         <pre data-lang="sh"><code>forge test --fork-url https://rpc.xlayer.tech</code></pre>
-        <p>Then call the circuit:</p>
+        <p data-zh="随后即可按名称调用电路：">Then call the circuit:</p>
         <pre data-lang="sol"><code>import {Adder16Pinout} from "./Adder16Pinout.sol";
 
 uint24 sum = Adder16Pinout.eval(Adder16Pinout.Inputs({a: 1200, b: 345})).sum;</code></pre>

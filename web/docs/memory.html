@@ -6,13 +6,13 @@
     <main id="main" class="wrap docs">
       <!-- @docs-nav -->
       <article>
-        <h1>Circuits with memory</h1>
-        <p>A circuit with latches needs its previous state. Keep one <code>uint256</code> in your contract, starting at 0, and pass it in each time.</p>
+        <h1 data-zh="带记忆的电路">Circuits with memory</h1>
+        <p data-zh-html="含锁存器的电路依赖上一拍的状态。在你的合约中保存一个初始为 0 的 <code>uint256</code>，每次调用时传入即可。">A circuit with latches needs its previous state. Keep one <code>uint256</code> in your contract, starting at 0, and pass it in each time.</p>
         <pre data-lang="sol"><code>(uint256 newState, RateLimiterPinout.Outputs memory o) =
     RateLimiterPinout.stepCompiled(state, RateLimiterPinout.Inputs({call: true, newWindow: false}));
 require(o.allow);
 state = newState;</code></pre>
-        <p>The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter">rate-limited vault</a> is a complete example.</p>
+        <p data-zh-html='完整示例请参考<a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter">限流金库</a>。'>The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter">rate-limited vault</a> is a complete example.</p>
         <!-- @docs-pager -->
       </article>
     </main>

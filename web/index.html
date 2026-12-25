@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <!-- @head -->
-    <title>Pinout: call any TapeOut circuit from Solidity, by name</title>
+    <title data-zh="Pinout：在 Solidity 中按名称调用任意 TapeOut 电路">Pinout: call any TapeOut circuit from Solidity, by name</title>
     <meta name="description" content="Name the pins of a live TapeOut circuit on X Layer and get a typed Solidity library with Foundry tests that check it against mainnet." />
     <meta property="og:title" content="Call any TapeOut circuit from Solidity, by name" />
     <meta property="og:description" content="Name the pins. Get a typed, tested Solidity library." />
@@ -12,53 +12,53 @@
     <!-- @header -->
     <main id="main" class="wrap home">
       <section class="hero">
-        <h1>Call any TapeOut circuit from Solidity, <span>by name.</span></h1>
-        <p>Name the pins once. Get a typed library and its tests.</p>
+        <h1 data-zh-html="在 Solidity 中按名称调用<span class='nowrap'>任意</span> <span>TapeOut 电路。</span>">Call any TapeOut circuit from Solidity, <span>by name.</span></h1>
+        <p data-zh="命名一次引脚，即可生成强类型 Solidity 库与 Foundry 测试。">Name the pins once. Get a typed library and its tests.</p>
         <div class="ctas">
-          <a class="btn big" href="/app/">Open the generator</a>
-          <a class="btn big second" href="/docs/">Read the docs</a>
+          <a class="btn big" href="/app/" data-zh="打开生成器">Open the generator</a>
+          <a class="btn big second" href="/docs/" data-zh="阅读文档">Read the docs</a>
         </div>
       </section>
 
       <dl class="stats">
-        <div><dt>Circuits checked live</dt><dd>@live-circuits</dd></div>
-        <div><dt>Less gas when compiled</dt><dd>@gas-range</dd></div>
-        <div><dt>Tests passing</dt><dd>@tests</dd></div>
+        <div><dt data-zh="链上实测电路">Circuits checked live</dt><dd>@live-circuits</dd></div>
+        <div><dt data-zh="编译模式节省 Gas">Less gas when compiled</dt><dd>@gas-range</dd></div>
+        <div><dt data-zh="通过测试数">Tests passing</dt><dd>@tests</dd></div>
       </dl>
 
-      <ol class="tiles" aria-label="How it works">
-        <li><i aria-hidden="true">1</i><h2>Read a live circuit</h2><p>Enter its processor and id. Pinout reads the gates from X Layer.</p></li>
-        <li><i aria-hidden="true">2</i><h2>Name the pins</h2><p>Group bits into numbers and flags, and try values as you go.</p></li>
-        <li><i aria-hidden="true">3</i><h2>Generate + test</h2><p>Download the Solidity and a Foundry test that runs against mainnet.</p></li>
+      <ol class="tiles" aria-label="How it works" data-zh-aria-label="工作原理">
+        <li><i aria-hidden="true">1</i><h2 data-zh="读取链上电路">Read a live circuit</h2><p data-zh="输入处理器编号与电路 ID，Pinout 直接从 X Layer 读取门级网表。">Enter its processor and id. Pinout reads the gates from X Layer.</p></li>
+        <li><i aria-hidden="true">2</i><h2 data-zh="命名引脚">Name the pins</h2><p data-zh="将位分组为整数或布尔值，随时输入测试值验证结果。">Group bits into numbers and flags, and try values as you go.</p></li>
+        <li><i aria-hidden="true">3</i><h2 data-zh="生成代码并测试">Generate + test</h2><p data-zh="下载 Solidity 库以及可直接针对主网运行的 Foundry 测试。">Download the Solidity and a Foundry test that runs against mainnet.</p></li>
       </ol>
 
       <section class="split" id="live" aria-labelledby="live-title">
         <div>
-          <h2 id="live-title">Live on X Layer mainnet</h2>
-          <p>Our rate limiter is circuit #1023. A deployed vault uses it to allow each owner 3 withdrawals an hour.</p>
-          <a class="btn second" href="/app/?p=222&amp;c=1023">Load circuit 1023 in the generator</a>
+          <h2 id="live-title" data-zh="已上线 X Layer 主网">Live on X Layer mainnet</h2>
+          <p data-zh="我们的限流器是电路 #1023。已部署的金库合约调用它，限制每位所有者每小时最多提现 3 次。">Our rate limiter is circuit #1023. A deployed vault uses it to allow each owner 3 withdrawals an hour.</p>
+          <a class="btn second" href="/app/?p=222&amp;c=1023" data-zh="在生成器中加载电路 1023">Load circuit 1023 in the generator</a>
         </div>
         <div class="box"><!-- @live --></div>
       </section>
 
       <section id="gas" aria-labelledby="gas-title">
-        <h2 id="gas-title">Gas per call</h2>
-        <p>Live mode calls the circuit. Compiled mode runs a Solidity copy of its gates.</p>
+        <h2 id="gas-title" data-zh="单次调用 Gas 对比">Gas per call</h2>
+        <p data-zh="实时模式直接调用链上电路；编译模式运行等效门逻辑的 Solidity 代码。">Live mode calls the circuit. Compiled mode runs a Solidity copy of its gates.</p>
         <div class="box"><!-- @gas-table --></div>
-        <p class="note">Each bar is the live call. The bright part is compiled mode. Measured at X Layer block @gas-block.</p>
+        <p class="note" data-zh="每条横条代表实时模式调用，高亮部分代表编译模式。测量于 X Layer 区块 @gas-block。">Each bar is the live call. The bright part is compiled mode. Measured at X Layer block @gas-block.</p>
       </section>
 
       <section aria-labelledby="code-title">
-        <h2 id="code-title">Before and after</h2>
+        <h2 id="code-title" data-zh="使用前后对比">Before and after</h2>
         <div class="pair">
           <figure>
-            <figcaption>By hand</figcaption>
+            <figcaption data-zh="手动打包调用">By hand</figcaption>
             <pre data-lang="sol"><code>bytes memory y =
     cpu.eval(13, hex"b0045901");
 // y is hex"090600". Now unpack it.</code></pre>
           </figure>
           <figure>
-            <figcaption>With Pinout</figcaption>
+            <figcaption data-zh="使用 Pinout">With Pinout</figcaption>
             <pre data-lang="sol"><code>uint24 sum = Adder.eval(
     Adder.Inputs({a: 1200, b: 345})
 ).sum; // 1545</code></pre>
@@ -67,5 +67,6 @@
       </section>
     </main>
     <!-- @footer -->
+    <script type="module" src="/site.ts"></script>
   </body>
 </html>

@@ -6,6 +6,8 @@
 
 [Open the generator](https://pinout-one.vercel.app/app/) · [Docs](https://pinout-one.vercel.app/docs/)
 
+Follow Pinout on X: [@p_inout](https://x.com/p_inout)
+
 TapeOut circuits take and return packed bytes. Put one pin in the wrong place and the call still succeeds, with the wrong answer. Builders have [reported exactly this](https://github.com/TapeOutProtocol/TAPs/issues/44).
 
 Pinout reads a live circuit, lets you name its pins, and writes a typed Solidity library plus the Foundry tests that check it against mainnet.

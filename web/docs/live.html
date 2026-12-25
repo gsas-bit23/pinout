@@ -6,15 +6,15 @@
     <main id="main" class="wrap docs">
       <!-- @docs-nav -->
       <article>
-        <h1>Circuit 1023, live on mainnet</h1>
-        <p>
+        <h1 data-zh="电路 1023，已上线主网">Circuit 1023, live on mainnet</h1>
+        <p data-zh-html='限流器已在 X Layer 主网上流片为 <b>处理器 222 上的电路 #1023</b>。<a href="/app/?p=222&amp;c=1023">在生成器中加载它</a>，或在终端中查看：'>
           The rate limiter is taped out on X Layer mainnet as <b>circuit #1023 on processor 222</b>.
           <a href="/app/?p=222&amp;c=1023">Load it in the generator</a>, or read it from a terminal:
         </p>
         <pre data-lang="sh"><code>npx github:gsas-bit23/pinout inspect 222 1023</code></pre>
-        <p>The vault that uses it is deployed too. These are the transactions:</p>
-        <div class="box" tabindex="0" role="region" aria-label="Mainnet transactions"><!-- @tapeout --></div>
-        <p>The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter-live">generated library and fork tests</a> run against both contracts.</p>
+        <p data-zh="使用它的金库合约也已部署。以下是相关交易记录：">The vault that uses it is deployed too. These are the transactions:</p>
+        <div class="box" tabindex="0" role="region" aria-label="Mainnet transactions" data-zh-aria-label="主网交易记录"><!-- @tapeout --></div>
+        <p data-zh-html='<a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter-live">生成的库与分叉测试</a>会针对这两个合约运行。'>The <a href="https://github.com/gsas-bit23/pinout/tree/main/examples/rate-limiter-live">generated library and fork tests</a> run against both contracts.</p>
         <!-- @docs-pager -->
       </article>
     </main>

@@ -1,4 +1,7 @@
 import { copyText } from './copy.ts'
+import { initI18n } from './i18n.ts'
+
+initI18n()
 
 // The docs used to be one page. Send its old section links to the right place.
 const MOVED: Record<string, string> = { cli: 'cli', modes: 'modes', gas: 'modes#gas', memory: 'memory', live: 'live', profile: 'pins', packing: 'pins#packing', limits: 'limits', safety: 'limits#safety' }
