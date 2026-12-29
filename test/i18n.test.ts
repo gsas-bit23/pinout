@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getLang, initI18n, LANG_STORAGE_KEY, setLang } from '../web/i18n.ts'
+import { HERO_CIRCUITS, mountCircuitStage } from '../web/motion/circuit.ts'
 import { fillPage } from '../web/parts.ts'
 
 const read = (p: string) => readFileSync(p, 'utf8')
@@ -90,5 +91,26 @@ describe('i18n static pages & @p_inout metadata', () => {
     expect(document.documentElement.lang).toBe('zh-CN')
     expect(document.querySelector('article h1')?.textContent).toBe('命令行')
     expect(document.querySelector('.copy')?.textContent).toBe('复制')
+  })
+
+  it('switches hero circuit stage presets and syncs with language toggle', () => {
+    loadPage('/index.html')
+    initI18n(document, '')
+    const stage = document.querySelector<HTMLElement>('[data-circuit-stage]')!
+    const unmount = mountCircuitStage(stage, HERO_CIRCUITS)
+    expect(stage.textContent).toContain('Adder16')
+    expect(stage.textContent).toContain('1545')
+
+    stage.querySelector<HTMLButtonElement>('[data-ckt-idx="1"]')!.click()
+    expect(stage.textContent).toContain('RateLimiter')
+    expect(stage.textContent).toContain('allow: true, remaining: 2')
+    expect(stage.textContent).toContain('remaining')
+    expect(stage.textContent).toContain('hex"05"')
+    expect(stage.textContent).toContain('MEMORY · used: 0 → 1')
+
+    document.querySelector<HTMLButtonElement>('[data-lang-btn="zh"]')!.click()
+    expect(stage.textContent).toContain('实时引脚映射')
+    expect(stage.textContent).toContain('限流器')
+    unmount()
   })
 })

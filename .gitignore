@@ -12,3 +12,9 @@ public/solc/
 *.log
 .DS_Store
 .vercel
+art/*.blend
+art/*.blend1
+art/frames/
+art/__pycache__/
+__pycache__/
+*.pyc

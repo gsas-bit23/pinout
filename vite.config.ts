@@ -3,10 +3,10 @@ import { resolve } from 'node:path'
 import preact from '@preact/preset-vite'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
-import { DOCS, fillPage } from './web/parts.ts'
+import { fillPage, PAGES } from './web/parts.ts'
 
 const read = (p: string) => readFileSync(resolve(import.meta.dirname, p), 'utf8')
-const pages = ['/', '/app/', '/404', ...DOCS.map((d) => d.path)].map((p) => `web${p}${p.endsWith('/') ? 'index' : ''}.html`)
+const pages = PAGES.map((p) => `web${p}${p.endsWith('/') ? 'index' : ''}.html`)
 
 const partials: Plugin = {
   name: 'partials',

@@ -8,7 +8,7 @@
       <article>
         <h1 data-zh="引脚与打包">Pins and packing</h1>
         <h2 id="profile" data-zh="引脚配置">Pin profiles</h2>
-        <p data-zh-html='引脚名称保存在 <code>pins.json</code> 中，格式遵循 <a href="https://github.com/TapeOutProtocol/TAPs/issues/44">TAPs issue #44</a> 的提案。'>Your names are saved as <code>pins.json</code>. The format follows the proposal in <a href="https://github.com/TapeOutProtocol/TAPs/issues/44">TAPs issue #44</a>.</p>
+        <p data-zh-html='引脚名称保存在 <code>pins.json</code> 中，格式遵循 <a href="https://github.com/TapeOutProtocol/TAPs/issues/44" target="_blank" rel="noopener noreferrer">TAPs issue #44</a> 的提案。'>Your names are saved as <code>pins.json</code>. The format follows the proposal in <a href="https://github.com/TapeOutProtocol/TAPs/issues/44" target="_blank" rel="noopener noreferrer">TAPs issue #44</a>.</p>
         <pre data-lang="json"><code>{
   "name": "Adder16",
   "circuit": {
@@ -26,8 +26,8 @@
         <p data-zh-html="支持的类型为 <code>boolean</code>（1 位）和 <code>uint</code>（最高 256 位）。引脚位段不可重叠，未命名的输入位默认按 0 发送。">Types are <code>boolean</code> (1 bit) and <code>uint</code> (up to 256 bits). Pins may not overlap. Inputs you leave unnamed are sent as 0.</p>
 
         <h2 id="packing" data-zh="位打包规则">How packing works</h2>
-        <p data-zh-html='<a href="https://github.com/TapeOutProtocol/TAPs/blob/HEAD/TAPs/TAP-02.md">TAP-02</a> 按低位优先（LSB-first）传输位：引脚 0 是首字节的最低位，引脚 8 是第二字节的最低位。因此引脚 1, 1, 0, 1 编码为 <code>0x0b</code>，数字 1200 编码为 <code>b0 04</code>。'>
-          <a href="https://github.com/TapeOutProtocol/TAPs/blob/HEAD/TAPs/TAP-02.md">TAP-02</a> sends bits lowest first. Pin 0 is the lowest bit
+        <p data-zh-html='<a href="https://github.com/TapeOutProtocol/TAPs/blob/HEAD/TAPs/TAP-02.md" target="_blank" rel="noopener noreferrer">TAP-02</a> 按低位优先（LSB-first）传输位：引脚 0 是首字节的最低位，引脚 8 是第二字节的最低位。因此引脚 1, 1, 0, 1 编码为 <code>0x0b</code>，数字 1200 编码为 <code>b0 04</code>。'>
+          <a href="https://github.com/TapeOutProtocol/TAPs/blob/HEAD/TAPs/TAP-02.md" target="_blank" rel="noopener noreferrer">TAP-02</a> sends bits lowest first. Pin 0 is the lowest bit
           of the first byte, and pin 8 is the lowest bit of the second. So pins 1, 1, 0, 1 become <code>0x0b</code>, and the number 1200 becomes
           <code>b0 04</code>.
         </p>

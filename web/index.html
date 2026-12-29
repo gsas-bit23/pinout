@@ -3,66 +3,218 @@
   <head>
     <!-- @head -->
     <title data-zh="Pinout：在 Solidity 中按名称调用任意 TapeOut 电路">Pinout: call any TapeOut circuit from Solidity, by name</title>
-    <meta name="description" content="Name the pins of a live TapeOut circuit on X Layer and get a typed Solidity library with Foundry tests that check it against mainnet." />
+    <meta
+      name="description"
+      content="Name the pins of a live TapeOut circuit on X Layer and get a typed Solidity library with Foundry tests that check it against mainnet."
+      data-zh-content="为 X Layer 上的链上 TapeOut 电路命名引脚，即可生成强类型 Solidity 库及主网 Foundry 测试。"
+    />
     <meta property="og:title" content="Call any TapeOut circuit from Solidity, by name" />
     <meta property="og:description" content="Name the pins. Get a typed, tested Solidity library." />
     <link rel="canonical" href="https://SITE_HOST/" />
   </head>
   <body>
     <!-- @header -->
-    <main id="main" class="wrap home">
+    <main id="main" class="home">
+      <!-- Hero -->
       <section class="hero">
-        <h1 data-zh-html="在 Solidity 中按名称调用<span class='nowrap'>任意</span> <span>TapeOut 电路。</span>">Call any TapeOut circuit from Solidity, <span>by name.</span></h1>
-        <p data-zh="命名一次引脚，即可生成强类型 Solidity 库与 Foundry 测试。">Name the pins once. Get a typed library and its tests.</p>
-        <div class="ctas">
-          <a class="btn big" href="/app/" data-zh="打开生成器">Open the generator</a>
-          <a class="btn big second" href="/docs/" data-zh="阅读文档">Read the docs</a>
+        <div class="wrap hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span data-zh="X Layer · TapeOut 电路工具">X Layer · TapeOut Circuits</span>
+            </div>
+            <h1 data-zh-html="在 Solidity 中按名称调用<span class='nowrap'>任意</span> <span class='grad-text nowrap'>TapeOut 电路。</span>">
+              Call any TapeOut circuit from Solidity, <span class="grad-text">by name.</span>
+            </h1>
+            <p class="hero-lead" data-zh="为 TapeOut 电路的引脚起好名字，即可获得开箱即用的 Solidity 代码，并已在 X Layer 真实电路上通过验证。">
+              Give a TapeOut circuit clear pin names and get ready-to-use Solidity code—tested against the real circuit on X Layer.
+            </p>
+            <div class="ctas">
+              <a class="btn big" href="/app/" data-zh="打开生成器 →">
+                Open the generator →
+              </a>
+              <a class="btn big second" href="/docs/" data-zh="阅读文档">Read the docs</a>
+            </div>
+            <dl class="hero-proof">
+              <div><dt data-zh="链上实测电路">Circuits checked live</dt><dd>@live-circuits</dd></div>
+              <div><dt data-zh="编译模式节省 Gas">Less gas compiled</dt><dd>@gas-range</dd></div>
+              <div><dt data-zh="通过测试数">Tests passing</dt><dd>@tests</dd></div>
+            </dl>
+          </div>
+
+          <div class="hero-stage">
+            <div class="circuit-stage" data-circuit-stage>
+              <!-- @hero-circuit -->
+            </div>
+          </div>
         </div>
       </section>
 
-      <dl class="stats">
-        <div><dt data-zh="链上实测电路">Circuits checked live</dt><dd>@live-circuits</dd></div>
-        <div><dt data-zh="编译模式节省 Gas">Less gas when compiled</dt><dd>@gas-range</dd></div>
-        <div><dt data-zh="通过测试数">Tests passing</dt><dd>@tests</dd></div>
-      </dl>
+      <!-- 01 · How it works -->
+      <section class="section-band reveal" aria-labelledby="how-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div class="eyebrow" data-zh="01 · 工作原理">01 · How it works</div>
+            <h2 id="how-title" data-zh-html="从原始字节到<span class='grad-text'>强类型 Solidity。</span>">
+              From raw bytes to <span class="grad-text">typed Solidity.</span>
+            </h2>
+            <p data-zh="无需安装、无需连接钱包，三步即可安全接入任意链上电路。">
+              No wallet, no setup—go from an on-chain gate list to a verified library in three steps.
+            </p>
+          </div>
 
-      <ol class="tiles" aria-label="How it works" data-zh-aria-label="工作原理">
-        <li><i aria-hidden="true">1</i><h2 data-zh="读取链上电路">Read a live circuit</h2><p data-zh="输入处理器编号与电路 ID，Pinout 直接从 X Layer 读取门级网表。">Enter its processor and id. Pinout reads the gates from X Layer.</p></li>
-        <li><i aria-hidden="true">2</i><h2 data-zh="命名引脚">Name the pins</h2><p data-zh="将位分组为整数或布尔值，随时输入测试值验证结果。">Group bits into numbers and flags, and try values as you go.</p></li>
-        <li><i aria-hidden="true">3</i><h2 data-zh="生成代码并测试">Generate + test</h2><p data-zh="下载 Solidity 库以及可直接针对主网运行的 Foundry 测试。">Download the Solidity and a Foundry test that runs against mainnet.</p></li>
-      </ol>
+          <ol class="how-grid" aria-label="How it works" data-zh-aria-label="工作原理">
+            <li class="how-step">
+              <div class="media-3d how-media">
+                <img class="media-poster" src="/media/how-scan-poster.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+                <video data-lazy-video muted playsinline loop preload="none" poster="/media/how-scan-poster.webp" width="640" height="400" aria-hidden="true">
+                  <source data-src="/media/how-scan.webm" type="video/webm" />
+                  <source data-src="/media/how-scan.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="how-body">
+                <span class="how-index">01</span>
+                <h3 data-zh="读取链上电路">Read a live circuit</h3>
+                <p data-zh="输入处理器编号与电路 ID，Pinout 直接从 X Layer 读取门级网表。">Enter its processor and circuit id. Pinout fetches the gates straight from X Layer.</p>
+              </div>
+            </li>
 
-      <section class="split" id="live" aria-labelledby="live-title">
-        <div>
-          <h2 id="live-title" data-zh="已上线 X Layer 主网">Live on X Layer mainnet</h2>
-          <p data-zh="我们的限流器是电路 #1023。已部署的金库合约调用它，限制每位所有者每小时最多提现 3 次。">Our rate limiter is circuit #1023. A deployed vault uses it to allow each owner 3 withdrawals an hour.</p>
-          <a class="btn second" href="/app/?p=222&amp;c=1023" data-zh="在生成器中加载电路 1023">Load circuit 1023 in the generator</a>
+            <li class="how-step">
+              <div class="media-3d how-media">
+                <img class="media-poster" src="/media/how-pins-poster.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+                <video data-lazy-video muted playsinline loop preload="none" poster="/media/how-pins-poster.webp" width="640" height="400" aria-hidden="true">
+                  <source data-src="/media/how-pins.webm" type="video/webm" />
+                  <source data-src="/media/how-pins.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="how-body">
+                <span class="how-index">02</span>
+                <h3 data-zh="命名引脚并试算">Name the pins</h3>
+                <p data-zh="将位分组为整数或布尔值，在浏览器里输入数值即时验证输出。">Group bits into numbers and flags, and try values live in your browser as you go.</p>
+              </div>
+            </li>
+
+            <li class="how-step">
+              <div class="media-3d how-media">
+                <img class="media-poster" src="/media/how-verify-poster.webp" alt="" width="640" height="400" loading="lazy" decoding="async" />
+                <video data-lazy-video muted playsinline loop preload="none" poster="/media/how-verify-poster.webp" width="640" height="400" aria-hidden="true">
+                  <source data-src="/media/how-verify.webm" type="video/webm" />
+                  <source data-src="/media/how-verify.mp4" type="video/mp4" />
+                </video>
+              </div>
+              <div class="how-body">
+                <span class="how-index">03</span>
+                <h3 data-zh="生成代码并测试">Generate &amp; verify</h3>
+                <p data-zh="下载强类型 Solidity 库以及可直接针对主网运行的 Foundry 测试。">Download the typed Solidity library and a Foundry test suite checked against mainnet.</p>
+              </div>
+            </li>
+          </ol>
         </div>
-        <div class="box"><!-- @live --></div>
       </section>
 
-      <section id="gas" aria-labelledby="gas-title">
-        <h2 id="gas-title" data-zh="单次调用 Gas 对比">Gas per call</h2>
-        <p data-zh="实时模式直接调用链上电路；编译模式运行等效门逻辑的 Solidity 代码。">Live mode calls the circuit. Compiled mode runs a Solidity copy of its gates.</p>
-        <div class="box"><!-- @gas-table --></div>
-        <p class="note" data-zh="每条横条代表实时模式调用，高亮部分代表编译模式。测量于 X Layer 区块 @gas-block。">Each bar is the live call. The bright part is compiled mode. Measured at X Layer block @gas-block.</p>
-      </section>
+      <!-- 02 · Before & After -->
+      <section class="section-band reveal" aria-labelledby="code-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div class="eyebrow" data-zh="02 · 使用前后对比">02 · Before and after</div>
+            <h2 id="code-title" data-zh-html="告别手动打包，用<span class='grad-text'>结构体</span>调用电路。">
+              Stop hand-packing bytes. <span class="grad-text">Call by name.</span>
+            </h2>
+            <p data-zh="原始电路以紧凑字节通信，错放一位就会返回错误结果。Pinout 自动处理 TAP-02 位打包、解包与位宽越界校验。">
+              Raw circuits speak in packed bytes where one misplaced bit quietly returns the wrong answer. Pinout handles TAP-02 bit packing, unpacking, and width bounds checks automatically.
+            </p>
+          </div>
 
-      <section aria-labelledby="code-title">
-        <h2 id="code-title" data-zh="使用前后对比">Before and after</h2>
-        <div class="pair">
-          <figure>
-            <figcaption data-zh="手动打包调用">By hand</figcaption>
-            <pre data-lang="sol"><code>bytes memory y =
+          <div class="compare-grid">
+            <figure class="code-card">
+              <figcaption class="code-head">
+                <span class="code-label" data-zh="手动打包调用">By hand</span>
+                <span class="code-status warn" data-zh="错一位即错结果">Easy to mispack</span>
+              </figcaption>
+              <pre data-lang="sol"><code>bytes memory y =
     cpu.eval(13, hex"b0045901");
 // y is hex"090600". Now unpack it.</code></pre>
-          </figure>
-          <figure>
-            <figcaption data-zh="使用 Pinout">With Pinout</figcaption>
-            <pre data-lang="sol"><code>uint24 sum = Adder.eval(
+            </figure>
+
+            <figure class="code-card after">
+              <figcaption class="code-head">
+                <span class="code-label" data-zh="使用 Pinout">With Pinout</span>
+                <span class="code-status ok" data-zh="强类型 · 已校验">Typed &amp; checked</span>
+              </figcaption>
+              <pre data-lang="sol"><code>uint24 sum = Adder.eval(
     Adder.Inputs({a: 1200, b: 345})
 ).sum; // 1545</code></pre>
-          </figure>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 · Live on X Layer mainnet -->
+      <section class="section-band reveal" id="live" aria-labelledby="live-title">
+        <div class="wrap split">
+          <div>
+            <div class="eyebrow" data-zh="03 · 主网实证">03 · Verified on mainnet</div>
+            <h2 id="live-title" data-zh-html="已上线 <span class='grad-text'>X Layer 主网</span>">
+              Live on <span class="grad-text">X Layer mainnet</span>
+            </h2>
+            <p data-zh="我们的限流器是处理器 222 上的电路 #1023（24 个 NAND + 2 个锁存器）。已部署并开源验证的金库合约调用它，限制每位所有者每小时最多提现 3 次。">
+              Our rate limiter is circuit #1023 on processor 222 (24 NAND + 2 LATCH). A verified vault contract calls it to allow each owner 3 withdrawals an hour.
+            </p>
+            <div class="live-actions">
+              <a class="btn second" href="/app/?p=222&amp;c=1023" data-zh="在生成器中加载电路 1023">Load circuit 1023 in the generator</a>
+              <a class="text-link" href="/docs/live" data-zh="查看全部主网交易 →">See all mainnet transactions →</a>
+            </div>
+          </div>
+
+          <div class="live-panel">
+            <div class="live-card-top">
+              <span class="live-chip">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span data-zh="X Layer 主网 · 链 ID 196">X Layer Mainnet · Chain 196</span>
+              </span>
+              <span>24 NAND · 2 LATCH</span>
+            </div>
+            <div class="box"><!-- @live --></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 · Gas per call -->
+      <section class="section-band reveal" id="gas" aria-labelledby="gas-title">
+        <div class="wrap">
+          <div class="section-head">
+            <div class="eyebrow" data-zh="04 · 链上实测 Gas">04 · Measured on chain</div>
+            <h2 id="gas-title" data-zh-html="单次调用 <span class='grad-text'>Gas 对比</span>">
+              Real <span class="grad-text">gas per call</span>
+            </h2>
+            <p data-zh="实时模式直接调用链上电路；编译模式运行等效门逻辑的纯 Solidity 副本，可节省 @gas-range Gas，便于在循环与 Hook 中使用。">
+              Live mode calls the circuit on X Layer. Compiled mode runs a pure Solidity copy of its gates—cutting gas by @gas-range so circuits fit inside loops and hooks.
+            </p>
+          </div>
+
+          <div class="gas-panel">
+            <div class="box"><!-- @gas-table --></div>
+          </div>
+          <p class="note" data-zh="每条横条代表实时模式调用，高亮部分代表编译模式。实测于 X Layer 区块 @gas-block（@gas-date），所有抽样输出完全一致。">
+            Each bar is the live call. The bright part is compiled mode. Measured at X Layer block @gas-block (@gas-date); every sampled answer matched.
+          </p>
+        </div>
+      </section>
+
+      <!-- 05 · Final CTA -->
+      <section class="cta-banner reveal" aria-labelledby="cta-title">
+        <div class="wrap cta-banner-inner">
+          <div class="eyebrow" data-zh="即刻体验">Start now</div>
+          <h2 id="cta-title" data-zh-html="立即试运行<span class='grad-text'>链上电路。</span>">
+            Try a live circuit <span class="grad-text">right now.</span>
+          </h2>
+          <p data-zh="完全免费，无需钱包。打开生成器选择一个内置示例，或输入任意 X Layer 处理器与电路 ID。">
+            Completely free, no wallet required. Pick a built-in example or paste any X Layer processor and circuit id.
+          </p>
+          <div class="ctas">
+            <a class="btn big" href="/app/" data-zh="打开生成器 →">Open the generator →</a>
+            <a class="btn big second" href="/docs/" data-zh="浏览文档">Browse the docs</a>
+          </div>
         </div>
       </section>
     </main>

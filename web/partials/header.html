@@ -1,11 +1,15 @@
 <a class="skip" href="#main" data-zh="跳至正文">Skip to content</a>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="/" aria-label="Pinout home" data-zh-aria-label="Pinout 首页"><svg viewBox="4 3 16 19" aria-hidden="true"><path d="M8.5 19.5V9.5" /><circle cx="12.8" cy="9.5" r="4.3" /></svg>Pinout</a>
+    <a class="brand" href="/" aria-label="Pinout home" data-zh-aria-label="Pinout 首页">
+      <picture class="brand-mark-pic" aria-hidden="true">
+        <source srcset="/logo-mark.webp" type="image/webp" />
+        <img class="brand-mark" src="/logo-mark.png" alt="" width="24" height="24" decoding="async" />
+      </picture>
+      <span class="brand-name">Pinout</span>
+    </a>
     <nav aria-label="Main" data-zh-aria-label="主导航">
-      <a href="/" data-zh="首页">Home</a>
-      <a href="/app/" data-zh="生成器">Generator</a>
-      <a href="/docs/" data-zh="文档">Docs</a>
+      <!-- @nav-links -->
     </nav>
     <div class="top-right">
       <div class="lang-switch" role="group" aria-label="Language" data-zh-aria-label="语言">
@@ -14,7 +18,7 @@
         <button type="button" data-lang-btn="zh" aria-pressed="false">中文</button>
       </div>
       <a class="x-link" href="https://x.com/p_inout" target="_blank" rel="noopener noreferrer" aria-label="Pinout on X (@p_inout)" data-zh-aria-label="Pinout 的 X 账号 (@p_inout)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg><span class="x-handle">@p_inout</span></a>
-      <a class="btn small outline" href="https://github.com/gsas-bit23/pinout" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a class="btn small outline nav-gh" href="https://github.com/gsas-bit23/pinout" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </div>
 </header>

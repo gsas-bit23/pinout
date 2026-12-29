@@ -3,7 +3,11 @@
   <head>
     <!-- @head -->
     <title data-zh="生成器 | Pinout">Generator | Pinout</title>
-    <meta name="description" content="Load a live TapeOut circuit from X Layer, name its pins and copy a typed Solidity library with Foundry tests." />
+    <meta
+      name="description"
+      content="Load a live TapeOut circuit from X Layer, name its pins and copy a typed Solidity library with Foundry tests."
+      data-zh-content="从 X Layer 加载链上 TapeOut 电路，命名引脚并一键生成强类型 Solidity 库与 Foundry 测试。"
+    />
     <meta property="og:title" content="Pinout generator" />
     <meta property="og:description" content="Load a live circuit, name its pins, copy the Solidity." />
     <link rel="canonical" href="https://SITE_HOST/app/" />
@@ -12,9 +16,120 @@
   <body>
     <!-- @header -->
     <main id="main" class="wrap app">
-      <h1 data-zh="生成器">Generator</h1>
-      <p data-zh="从链上电路一键生成 Solidity 库，无需连接钱包。">From a live circuit to Solidity. No wallet needed.</p>
+      <div class="app-hero">
+        <div class="eyebrow">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span data-zh="浏览器工作台 · 免费 · 无需钱包">Browser Workbench · Free · No Wallet</span>
+        </div>
+        <h1 data-zh="生成器">Generator</h1>
+        <p data-zh="从链上电路一键生成 Solidity 库，无需连接钱包。">From a live circuit to Solidity. No wallet needed.</p>
+      </div>
       <div id="root"></div>
+
+      <section class="app-empty-stage" aria-labelledby="app-pick-title">
+        <div class="app-stage-head">
+          <div class="eyebrow" data-zh="内置链上示例">Live on X Layer</div>
+          <h2 id="app-pick-title" data-zh="选择一个已验证的链上电路开始">Start with a live circuit</h2>
+          <p data-zh="点击任意电路即可读取门级网表、试算引脚并生成 Solidity 代码。">Pick a circuit to fetch its gates, try live inputs, and generate typed Solidity.</p>
+        </div>
+
+        <div class="example-cards">
+          <a class="example-card" href="/app/?p=222&amp;c=1023" data-example-index="0">
+            <div class="media-3d example-media">
+              <img class="media-poster" src="/media/ex-limiter-poster.webp" alt="" width="560" height="350" loading="lazy" decoding="async" />
+              <video data-lazy-video muted playsinline loop preload="none" poster="/media/ex-limiter-poster.webp" width="560" height="350" aria-hidden="true">
+                <source data-src="/media/ex-limiter.webm" type="video/webm" />
+                <source data-src="/media/ex-limiter.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="example-body">
+              <div class="example-meta">
+                <span class="example-id">Proc 222 · #1023</span>
+                <span class="example-kind live" data-zh="主网带记忆">Stateful · Live</span>
+              </div>
+              <h3 data-zh="限流器">Rate limiter</h3>
+              <p data-zh="每窗口限 3 次调用：call, newWindow → allow, remaining（2 个锁存器）">3 calls per window: <code>call</code>, <code>newWindow</code> → <code>allow</code>, <code>remaining</code></p>
+              <div class="example-pins" aria-hidden="true"><span>2 in</span><i></i><span>24 NAND · 2 LATCH</span><i></i><span>3 out</span></div>
+            </div>
+          </a>
+
+          <a class="example-card" href="/app/?p=39&amp;c=13" data-example-index="1">
+            <div class="media-3d example-media">
+              <img class="media-poster" src="/media/ex-adder-poster.webp" alt="" width="560" height="350" loading="lazy" decoding="async" />
+              <video data-lazy-video muted playsinline loop preload="none" poster="/media/ex-adder-poster.webp" width="560" height="350" aria-hidden="true">
+                <source data-src="/media/ex-adder.webm" type="video/webm" />
+                <source data-src="/media/ex-adder.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="example-body">
+              <div class="example-meta">
+                <span class="example-id">Proc 39 · #13</span>
+                <span class="example-kind" data-zh="算术电路">Arithmetic</span>
+              </div>
+              <h3 data-zh="16 位加法器">16-bit adder</h3>
+              <p data-zh="两个 16 位无符号数相加：a, b → sum（uint24）">Adds two 16-bit numbers: <code>a</code>, <code>b</code> → <code>sum</code> (<code>uint24</code>)</p>
+              <div class="example-pins" aria-hidden="true"><span>32 in</span><i></i><span>447 NAND</span><i></i><span>17 out</span></div>
+            </div>
+          </a>
+
+          <a class="example-card" href="/app/?p=39&amp;c=5" data-example-index="2">
+            <div class="media-3d example-media">
+              <img class="media-poster" src="/media/ex-sevenseg-poster.webp" alt="" width="560" height="350" loading="lazy" decoding="async" />
+              <video data-lazy-video muted playsinline loop preload="none" poster="/media/ex-sevenseg-poster.webp" width="560" height="350" aria-hidden="true">
+                <source data-src="/media/ex-sevenseg.webm" type="video/webm" />
+                <source data-src="/media/ex-sevenseg.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="example-body">
+              <div class="example-meta">
+                <span class="example-id">Proc 39 · #5</span>
+                <span class="example-kind" data-zh="译码器">Decoder</span>
+              </div>
+              <h3 data-zh="七段数码管译码器">Seven-segment decoder</h3>
+              <p data-zh="将十进制数字转为 7 个显示段开关：digit → a…g">Turns a digit into 7 display flags: <code>digit</code> → <code>a…g</code></p>
+              <div class="example-pins" aria-hidden="true"><span>4 in</span><i></i><span>Combinational</span><i></i><span>7 out</span></div>
+            </div>
+          </a>
+
+          <a class="example-card" href="/app/?p=39&amp;c=12" data-example-index="3">
+            <div class="media-3d example-media">
+              <img class="media-poster" src="/media/ex-multiplier-poster.webp" alt="" width="560" height="350" loading="lazy" decoding="async" />
+              <video data-lazy-video muted playsinline loop preload="none" poster="/media/ex-multiplier-poster.webp" width="560" height="350" aria-hidden="true">
+                <source data-src="/media/ex-multiplier.webm" type="video/webm" />
+                <source data-src="/media/ex-multiplier.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="example-body">
+              <div class="example-meta">
+                <span class="example-id">Proc 39 · #12</span>
+                <span class="example-kind" data-zh="算术电路">Arithmetic</span>
+              </div>
+              <h3 data-zh="8 × 8 位乘法器">8 × 8-bit multiplier</h3>
+              <p data-zh="两个 8 位整数相乘：a, b → product（uint16）">Multiplies two 8-bit values: <code>a</code>, <code>b</code> → <code>product</code> (<code>uint16</code>)</p>
+              <div class="example-pins" aria-hidden="true"><span>16 in</span><i></i><span>Combinational</span><i></i><span>16 out</span></div>
+            </div>
+          </a>
+
+          <a class="example-card" href="/app/?p=0&amp;c=4" data-example-index="4">
+            <div class="media-3d example-media">
+              <img class="media-poster" src="/media/ex-counter-poster.webp" alt="" width="560" height="350" loading="lazy" decoding="async" />
+              <video data-lazy-video muted playsinline loop preload="none" poster="/media/ex-counter-poster.webp" width="560" height="350" aria-hidden="true">
+                <source data-src="/media/ex-counter.webm" type="video/webm" />
+                <source data-src="/media/ex-counter.mp4" type="video/mp4" />
+              </video>
+            </div>
+            <div class="example-body">
+              <div class="example-meta">
+                <span class="example-id">Proc 0 · #4</span>
+                <span class="example-kind" data-zh="带记忆">Stateful</span>
+              </div>
+              <h3 data-zh="带记忆计数器">Counter with memory</h3>
+              <p data-zh="按拍循环递增的模 3 计数器，跨拍保存锁存器状态。">Mod-3 counter that advances each beat and stores latch state across calls.</p>
+              <div class="example-pins" aria-hidden="true"><span>State</span><i></i><span>LATCH</span><i></i><span>Count</span></div>
+            </div>
+          </a>
+        </div>
+      </section>
     </main>
     <!-- @footer -->
     <script type="module" src="./main.tsx"></script>

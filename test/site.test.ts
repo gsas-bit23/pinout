@@ -4,7 +4,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { movePin } from '../web/app/App.tsx'
 import { highlight } from '../web/highlight.ts'
+import { HERO_CIRCUITS } from '../web/motion/circuit.ts'
 import { DOCS, fillPage } from '../web/parts.ts'
+import { decodeNetlist, evaluate, flatten, packBits } from '../src/core/netlist.ts'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 const gas = JSON.parse(read('data/gas.json'))
@@ -54,6 +56,62 @@ it('moves a pin and keeps bit ranges in order', () => {
 
 it('escapes code when highlighting it', () => {
   expect(highlight('x = "<img>"; // <b>', 'sol')).toBe('x = <span class="s">"&lt;img&gt;"</span>; <span class="c">// &lt;b&gt;</span>')
+})
+
+it('has Mises Browser dark-only color-scheme, TapeGit footer link, and no forbidden copy', () => {
+  for (const page of PAGES) {
+    const doc = open(page)
+    expect(doc.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('only dark')
+    const tapegit = doc.querySelector<HTMLAnchorElement>('footer a[href="https://tapegit.com/repo.html?r=1025.2.222"]')
+    expect(tapegit, `${page} includes TapeGit footer link`).toBeTruthy()
+    expect(tapegit?.target).toBe('_blank')
+    expect(tapegit?.rel).toContain('noopener')
+    expect(doc.body.textContent).not.toMatch(/100\s*BEM|\baward\b|\bprize\b/i)
+  }
+})
+
+it('matches hero circuit presets to real TAP-02 outputs and pins.json', () => {
+  const adder = HERO_CIRCUITS.find((c) => c.id === 'adder16')!
+  expect(adder.rawInputHex).toBe(`hex"${packBits(1200n | (345n << 16n), 32).slice(2)}"`)
+  expect(adder.rawOutputHex).toBe(`hex"${packBits(1545n, 17).slice(2)}"`)
+
+  const limiter = HERO_CIRCUITS.find((c) => c.id === 'limiter1023')!
+  const net = JSON.parse(read('examples/rate-limiter/netlist.json'))
+  const pins = JSON.parse(read('examples/rate-limiter-live/pins.json'))
+  const flat = flatten(decodeNetlist(net.netlist, net.nIn, net.nOut))
+  const res = evaluate(flat, 0x1n, 0x0n) // call=true, newWindow=false on fresh window
+  expect(limiter.rawInputHex).toBe(`hex"${packBits(0x1n, flat.nIn).slice(2)}"`)
+  expect(limiter.rawOutputHex).toBe(`hex"${packBits(res.outputs, flat.nOut).slice(2)}"`)
+  expect(limiter.outputs.map((o) => o.name)).toEqual(pins.outputs.map((o: any) => o.name))
+  expect(limiter.outputs.find((o) => o.name === 'allow')?.value).toBe(String((res.outputs & 1n) === 1n))
+  expect(limiter.outputs.find((o) => o.name === 'remaining')?.value).toBe(String((res.outputs >> 1n) & 3n))
+  expect(limiter.state?.name).toBe(pins.state[0].name)
+  expect(limiter.state?.value).toBe(`0 → ${res.state}`)
+})
+
+it('uses self-hosted 3D hero media, lazy-loaded below-the-fold videos, and 3D logo mark', () => {
+  const home = open('/')
+  const heroVideo = home.querySelector<HTMLVideoElement>('video.hero-video')
+  expect(heroVideo).toBeTruthy()
+  expect(heroVideo?.hasAttribute('muted')).toBe(true)
+  expect(heroVideo?.hasAttribute('playsinline')).toBe(true)
+  expect(heroVideo?.hasAttribute('loop')).toBe(true)
+  expect(heroVideo?.getAttribute('poster')).toBe('/media/hero-poster.webp')
+  const heroSources = [...home.querySelectorAll<HTMLSourceElement>('video.hero-video source')]
+  expect(heroSources.map((s) => s.type)).toEqual(['video/webm', 'video/mp4'])
+  expect(heroSources.every((s) => s.dataset.srcDesktop?.startsWith('/media/') && s.dataset.srcPhone?.startsWith('/media/'))).toBe(true)
+
+  const howVideos = [...home.querySelectorAll<HTMLVideoElement>('video[data-lazy-video]')]
+  expect(howVideos).toHaveLength(3)
+  expect(howVideos.every((v) => v.getAttribute('preload') === 'none')).toBe(true)
+
+  const app = open('/app/')
+  const exVideos = [...app.querySelectorAll<HTMLVideoElement>('video[data-lazy-video]')]
+  expect(exVideos).toHaveLength(5)
+  expect(exVideos.every((v) => v.getAttribute('preload') === 'none')).toBe(true)
+
+  const logo = home.querySelector<HTMLImageElement>('header .brand-mark')
+  expect(logo?.getAttribute('src')).toBe('/logo-mark.png')
 })
 
 it('has no detectable accessibility problems on any page', async () => {

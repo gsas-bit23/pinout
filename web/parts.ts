@@ -1,7 +1,37 @@
 // HTML written at build time: shared page parts, measured numbers and highlighted code.
 import { highlight, type Lang } from './highlight.ts'
+import { HERO_CIRCUITS, renderHeroStageShell } from './motion/circuit.ts'
 
 export const n = (x: number) => x.toLocaleString('en')
+
+export interface NavItem {
+  href: string
+  label: string
+  labelZh: string
+}
+
+export interface FooterLink {
+  href: string
+  label: string
+  labelZh?: string
+  external?: boolean
+}
+
+/** Primary site navigation — add new top-level routes here. */
+export const NAV_LINKS: NavItem[] = [
+  { href: '/', label: 'Home', labelZh: '首页' },
+  { href: '/app/', label: 'Generator', labelZh: '生成器' },
+  { href: '/docs/', label: 'Docs', labelZh: '文档' },
+]
+
+/** Footer navigation links. External links automatically get target="_blank" rel="noopener noreferrer". */
+export const FOOTER_LINKS: FooterLink[] = [
+  { href: 'https://x.com/p_inout', label: '@p_inout', external: true },
+  { href: 'https://github.com/gsas-bit23/pinout', label: 'GitHub', external: true },
+  { href: 'https://tapegit.com/repo.html?r=1025.2.222', label: 'TapeGit', external: true },
+  { href: 'https://github.com/TapeOutProtocol/TAPs/blob/HEAD/TAPs/TAP-02.md', label: 'TAP-02', external: true },
+  { href: 'https://github.com/gsas-bit23/pinout/blob/main/LICENSE', label: 'MIT licence', labelZh: 'MIT 许可证', external: true },
+]
 
 export interface GasRow {
   title: string
@@ -52,7 +82,7 @@ export interface Tapeout {
 }
 
 const explorer = (kind: 'tx' | 'address', hash: string) =>
-  `<a href="https://www.oklink.com/xlayer/${kind}/${hash}"><code>${hash.slice(0, 8)}…${hash.slice(-6)}</code></a>`
+  `<a href="https://www.oklink.com/xlayer/${kind}/${hash}" target="_blank" rel="noopener noreferrer"><code>${hash.slice(0, 8)}…${hash.slice(-6)}</code></a>`
 const factTable = (rows: [string, string, string][]) =>
   `<table class="data"><tbody>${rows.map(([name, zh, v]) => `<tr><th scope="row" data-zh="${zh}">${name}</th><td>${v}</td></tr>`).join('')}</tbody></table>`
 
@@ -77,14 +107,32 @@ export const tapeoutTable = (t: Tapeout) =>
   ])
 
 export const DOCS = [
-  { path: '/docs/', title: 'Quick start', titleZh: '快速开始', about: 'Turn a live TapeOut circuit into a typed Solidity library in four steps.' },
-  { path: '/docs/cli', title: 'Command line', titleZh: '命令行', about: 'Inspect a TapeOut circuit, generate its library and measure gas from a terminal.' },
-  { path: '/docs/modes', title: 'Live or compiled', titleZh: '实时与编译模式', about: 'When to call the TapeOut circuit and when to use its compiled copy, and how gas is measured.' },
-  { path: '/docs/memory', title: 'Memory', titleZh: '状态与记忆', about: 'How to keep the state of a TapeOut circuit with latches in your own contract.' },
-  { path: '/docs/live', title: 'Circuit 1023', titleZh: '电路 1023', about: 'The rate limiter and vault we deployed on X Layer mainnet, with every transaction.' },
-  { path: '/docs/pins', title: 'Pins and packing', titleZh: '引脚与打包', about: 'The pins.json format, and how TAP-02 packs bits into bytes.' },
-  { path: '/docs/limits', title: 'Limits and safety', titleZh: '限制与安全', about: 'Size limits, and what to check before you deploy generated code.' },
+  { path: '/docs/', title: 'Quick start', titleZh: '快速开始', about: 'Turn a live TapeOut circuit into a typed Solidity library in four steps.', aboutZh: '四步将链上 TapeOut 电路转为强类型 Solidity 库。' },
+  { path: '/docs/cli', title: 'Command line', titleZh: '命令行', about: 'Inspect a TapeOut circuit, generate its library and measure gas from a terminal.', aboutZh: '在终端中查看 TapeOut 电路、生成库并实测 Gas。' },
+  { path: '/docs/modes', title: 'Live or compiled', titleZh: '实时与编译模式', about: 'When to call the TapeOut circuit and when to use its compiled copy, and how gas is measured.', aboutZh: '何时调用链上实时电路、何时使用编译副本，以及 Gas 测量方式。' },
+  { path: '/docs/memory', title: 'Memory', titleZh: '状态与记忆', about: 'How to keep the state of a TapeOut circuit with latches in your own contract.', aboutZh: '如何在你的合约中保存带锁存器电路的跨拍状态。' },
+  { path: '/docs/live', title: 'Circuit 1023', titleZh: '电路 1023', about: 'The rate limiter and vault we deployed on X Layer mainnet, with every transaction.', aboutZh: '已部署到 X Layer 主网的限流器电路与金库合约，含完整交易记录。' },
+  { path: '/docs/pins', title: 'Pins and packing', titleZh: '引脚与打包', about: 'The pins.json format, and how TAP-02 packs bits into bytes.', aboutZh: 'pins.json 格式规范，以及 TAP-02 的位打包规则。' },
+  { path: '/docs/limits', title: 'Limits and safety', titleZh: '限制与安全', about: 'Size limits, and what to check before you deploy generated code.', aboutZh: '规模上限，以及部署生成代码前的安全检查清单。' },
 ]
+
+/** All built multi-page routes. Add new pages here and in vite.config.ts automatically picks them up. */
+export const PAGES = ['/', '/app/', '/404', ...DOCS.map((d) => d.path)]
+
+const renderNavLinks = (section: string, path: string) =>
+  NAV_LINKS.map((item) => {
+    const current = item.href === section ? ` aria-current="${section === path ? 'page' : 'true'}"` : ''
+    return `<a href="${item.href}"${current} data-zh="${item.labelZh}">${item.label}</a>`
+  }).join('')
+
+const renderFooterLinks = () =>
+  FOOTER_LINKS.map((link) => {
+    const ext = link.external ? ' target="_blank" rel="noopener noreferrer"' : ''
+    const zh = link.labelZh ? ` data-zh="${link.labelZh}"` : ''
+    return `<a href="${link.href}"${ext}${zh}>${link.label}</a>`
+  }).join('')
+
+const heroCircuitPrerender = () => renderHeroStageShell(HERO_CIRCUITS[0]!, 'en', HERO_CIRCUITS)
 
 const docsNav = (path: string) => {
   const links = DOCS.map(
@@ -103,7 +151,7 @@ const docsPager = (path: string) => {
 const docsHead = (path: string) => {
   const d = DOCS.find((x) => x.path === path)!
   return `<title data-zh="${d.titleZh} | Pinout 文档">${d.title} | Pinout docs</title>
-<meta name="description" content="${d.about}" />
+<meta name="description" content="${d.about}" data-zh-content="${d.aboutZh}" />
 <meta property="og:title" content="${d.title} | Pinout docs" />
 <meta property="og:description" content="${d.about}" />
 <link rel="canonical" href="https://SITE_HOST${d.path}" />`
@@ -118,14 +166,15 @@ export function fillPage(html: string, file: string, read: (path: string) => str
   const section = path.startsWith('/docs/') ? '/docs/' : path
   const parts: Record<string, () => string> = {
     head: () => read('web/partials/head.html'),
-    header: () => read('web/partials/header.html').replace(`<a href="${section}"`, `<a href="${section}" aria-current="${section === path ? 'page' : 'true'}"`),
-    footer: () => read('web/partials/footer.html'),
+    header: () => read('web/partials/header.html').replace('<!-- @nav-links -->', renderNavLinks(section, path)),
+    footer: () => read('web/partials/footer.html').replace('<!-- @footer-links -->', renderFooterLinks()),
     'docs-head': () => docsHead(path),
     'docs-nav': () => docsNav(path),
     'docs-pager': () => docsPager(path),
     live: () => liveTable(json('deployments/xlayer.json')),
     tapeout: () => tapeoutTable(json('deployments/xlayer.json')),
     'gas-table': () => gasTable(gas.rows),
+    'hero-circuit': () => heroCircuitPrerender(),
   }
   return html
     .replace(/<!-- @([a-z-]+) -->/g, (m, key) => parts[key]?.() ?? m)
