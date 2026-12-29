@@ -123,8 +123,18 @@
 .stale { opacity: 0.5; }
 
 /* Pin naming workbench */
-.setup { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 32px; }
+.setup { display: flex; flex-wrap: wrap; align-items: end; gap: 16px 24px; }
 .setup .field { flex: 0 1 268px; }
+.share-bar { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.share-note {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(248, 198, 108, 0.35);
+  border-radius: var(--radius-md);
+  background: rgba(248, 198, 108, 0.08);
+  color: var(--warn);
+  font-size: 13.5px;
+}
 .memory {
   display: flex;
   flex-wrap: wrap;
@@ -466,6 +476,8 @@
   .load > .btn { flex: 1; }
   .field.grow { flex-basis: 170px; }
   .setup .field { flex-basis: 100%; }
+  .share-bar { margin-left: 0; width: 100%; }
+  .share-bar .btn { flex: 1; }
   .pin { grid-template-columns: 28px 74px 52px 50px minmax(0, 1fr) 28px; padding-block: 12px; }
   .pin.heads { display: none; }
   .pin .grip { grid-area: 1 / 1; }

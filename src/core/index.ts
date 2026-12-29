@@ -1,5 +1,7 @@
 export * from './netlist.ts'
 export * from './profile.ts'
 export * from './generate.ts'
+export * from './generate-js.ts'
+export * from './share.ts'
 export * from './chain.ts'
 export * from './gas.ts'

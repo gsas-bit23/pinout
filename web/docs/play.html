@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head><!-- @head --><!-- @docs-head --></head>
+  <body>
+    <!-- @header -->
+    <main id="main" class="wrap docs">
+      <!-- @docs-nav -->
+      <article>
+        <h1 data-zh="玩电路模式">Play mode</h1>
+        <p class="lead" data-zh="玩电路页面专为零基础新手和小朋友设计：不用钱包、不用写代码，拨动大开关就能驱动 X Layer 上的真实电路。">The <a href="/play/">Play</a> page lets kids and total beginners flip big switches and watch real circuits from X Layer light up the answer—no wallet, no sign-up, no jargon.</p>
+
+        <h2 data-zh="两种玩法">Two ways to play</h2>
+        <ul>
+          <li data-zh="闯关模式：6 个循序渐进的短关卡，涵盖点亮数字显示屏、开关加法、开关乘法、触发限流器拦截以及观察记忆闪烁器。"><strong>Puzzles:</strong> 6 short levels that guide you through lighting up digits, adding and multiplying with switches, filling up a rate limiter, and watching a memory blinker wrap around.</li>
+          <li data-zh="自由探索：随时任选 5 块真实链上芯片自由拨动开关或步进节拍，看看输出灯怎么变化。"><strong>Free play:</strong> pick any of the five real X Layer chips and experiment freely.</li>
+        </ul>
+
+        <h2 data-zh="每一关都是真实电路">Real circuits, real answers</h2>
+        <p data-zh="你看到的每一盏灯都由真实的链上电路网表实时算出来，没有任何写死的假答案。点击屏幕下方的「查看 / 分享这块芯片」，还可以查看它的完整引脚并在 X Layer 链上直接验证。">Every light you see comes straight from evaluating the real netlist fetched from X Layer—never faked answers. Use <strong>Share / inspect this chip</strong> beneath the board to inspect its pins or verify it against mainnet.</p>
+
+        <h2 data-zh="什么是“有记忆的芯片”？">What does "It remembers!" mean?</h2>
+        <p data-zh="有些芯片拨动开关就立刻给出结果（比如加法器和数字显示屏）。另一些芯片内部装有锁存器，会记住上一拍发生的事：例如门禁限流器会记住你敲了几次门，敲满 3 次后下一次就会说“不行”；点击「清空记忆」即可从头开始。">Some chips answer right away when you flip a switch (like the number display and adding chip). Others have tiny memory cells (latches) that remember previous pulses—like the door guard that remembers 3 knocks before saying NO. Press <strong>Reset memory</strong> anytime to start fresh.</p>
+        <!-- @docs-pager -->
+      </article>
+    </main>
+    <!-- @footer -->
+    <script type="module" src="/docs.ts"></script>
+  </body>
+</html>

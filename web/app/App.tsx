@@ -4,8 +4,10 @@ import type { Address } from 'viem'
 import type { LiveCircuit } from '../../src/core/chain.ts'
 import type { GasReport } from '../../src/core/gas.ts'
 import { generate } from '../../src/core/generate.ts'
+import { generateJs } from '../../src/core/generate-js.ts'
 import { evaluate, type FlatCircuit, type Hex } from '../../src/core/netlist.ts'
 import { defaultProfile, parseProfile, validateProfile, type Pin, type PinProfile } from '../../src/core/profile.ts'
+import { bindDecodedPins, buildShareUrl, decodePinParam } from '../../src/core/share.ts'
 import { copyText } from '../copy.ts'
 import { highlight, type Lang } from '../highlight.ts'
 import { circuitKey, exampleFor, EXAMPLES } from './examples.ts'
@@ -27,7 +29,7 @@ export interface AppProps {
   load: (processor: string, circuitId: string) => Promise<LiveCircuit>
   measure: (c: FlatCircuit, p: PinProfile, onStage: (s: string) => void) => Promise<GasReport>
   verify?: (processor: Address, circuitId: bigint, inputsHex: Hex) => Promise<Hex>
-  initial?: { processor: string; circuitId: string }
+  initial?: { processor: string; circuitId: string; encodedPins?: string }
 }
 
 type Group = 'inputs' | 'outputs'
@@ -78,28 +80,43 @@ export function App({ load, measure, verify, initial }: AppProps) {
   const [busy, setBusy] = useState(!!initial)
   const [error, setError] = useState('')
   const [live, setLive] = useState<LiveCircuit | null>(null)
+  const [loadedProc, setLoadedProc] = useState('')
   const [profile, setProfile] = useState<PinProfile | null>(null)
+  const [linkNote, setLinkNote] = useState(false)
   const [measured, setMeasured] = useState(false)
   const turn = useRef(0)
 
-  async function open(processor: string, circuitId: string, imported?: PinProfile) {
+  async function open(processor: string, circuitId: string, imported?: PinProfile, encodedPins?: string) {
     const mine = ++turn.current
     setForm({ processor, circuitId })
     setBusy(true)
     setError('')
+    setLinkNote(false)
     try {
       const c = await load(processor, circuitId)
       if (mine !== turn.current) return
       const key = circuitKey(c)
       const where = { chainId: 196, processor: c.processor, circuitId: String(c.circuitId) }
-      const candidates = [imported, remembered(key), exampleFor(key)?.profile]
-      const next = candidates.find((p) => p && (p === imported || !validateProfile(p, c.flat).length))
+      let shared: PinProfile | undefined
+      if (encodedPins) {
+        try {
+          const bound = bindDecodedPins(decodePinParam(encodedPins), where, c.flat)
+          if (bound.ok) shared = bound.profile
+          else setLinkNote(true)
+        } catch {
+          setLinkNote(true)
+        }
+      }
+      const candidates = [imported, shared, remembered(key), exampleFor(key)?.profile]
+      const next = candidates.find((p) => p && (p === imported || p === shared || !validateProfile(p, c.flat).length))
       if (!live || circuitKey(live) !== key) setMeasured(false)
       setLive(c)
+      setLoadedProc(processor.trim() || c.processor)
       setProfile(next ? { ...next, circuit: where } : defaultProfile(`Circuit${c.circuitId}`, where, c.flat))
       const params = new URLSearchParams(location.search)
       params.set('p', processor)
       params.set('c', circuitId)
+      params.delete('n')
       history.replaceState(null, '', `?${params.toString()}`)
     } catch (e) {
       if (mine !== turn.current) return
@@ -111,7 +128,7 @@ export function App({ load, measure, verify, initial }: AppProps) {
 
   useEffect(() => {
     // Let the page paint before asking X Layer.
-    if (initial) requestAnimationFrame(() => setTimeout(() => open(initial.processor, initial.circuitId)))
+    if (initial) requestAnimationFrame(() => setTimeout(() => open(initial.processor, initial.circuitId, undefined, initial.encodedPins)))
   }, [])
 
   useEffect(() => {
@@ -179,7 +196,8 @@ export function App({ load, measure, verify, initial }: AppProps) {
       {busy && !live && <div class="panel reading" role="status">{t.readingStatus}</div>}
       {live && profile && (
         <div class={busy ? 'stale' : ''}>
-          <Workbench key={circuitKey(live)} live={live} profile={profile} setProfile={setProfile} measure={measure} verify={verify} onMeasured={setMeasured} />
+          {linkNote && <p class="share-note" role="status">{t.shareIgnoredNote}</p>}
+          <Workbench key={circuitKey(live)} live={live} processorParam={loadedProc} profile={profile} setProfile={setProfile} measure={measure} verify={verify} onMeasured={setMeasured} />
         </div>
       )}
     </>
@@ -216,6 +234,7 @@ function Panel({ id, step, title, side, children }: { id: string; step?: number;
 
 interface BenchProps {
   live: LiveCircuit
+  processorParam: string
   profile: PinProfile
   setProfile: (p: PinProfile) => void
   measure: AppProps['measure']
@@ -223,7 +242,7 @@ interface BenchProps {
   onMeasured: (done: boolean) => void
 }
 
-function Workbench({ live, profile, setProfile, measure, verify, onMeasured }: BenchProps) {
+function Workbench({ live, processorParam, profile, setProfile, measure, verify, onMeasured }: BenchProps) {
   const lang = useLang()
   const t = APP_TEXT[lang]
   const c = live.flat
@@ -232,14 +251,26 @@ function Workbench({ live, profile, setProfile, measure, verify, onMeasured }: B
   const [drag, setDrag] = useState<{ g: Group; i: number } | null>(null)
   const issues = validateProfile(profile, c)
   const result = evaluate(c, bits, state)
-  const { output, failure } = useMemo(() => {
-    if (issues.length) return { output: null, failure: '' }
+  const { output, jsOutput, failure } = useMemo(() => {
+    if (issues.length) return { output: null, jsOutput: null, failure: '' }
     try {
-      return { output: generate(c, profile), failure: '' }
+      return { output: generate(c, profile), jsOutput: generateJs(c, profile), failure: '' }
     } catch (e) {
-      return { output: null, failure: message(e) }
+      return { output: null, jsOutput: null, failure: message(e) }
     }
   }, [profile])
+
+  const shareHref = useMemo(
+    () =>
+      buildShareUrl({
+        processor: processorParam || live.processor,
+        circuitId: live.circuitId,
+        profile: issues.length === 0 ? profile : null,
+        lang: lang === 'zh' ? 'zh' : undefined,
+      }),
+    [processorParam, live.processor, live.circuitId, profile, issues.length, lang],
+  )
+  const shareFullUrl = typeof location !== 'undefined' && location.origin && location.origin !== 'null' ? `${location.origin}${shareHref}` : shareHref
 
   const setPins = (g: Group, pins: Pin[]) => setProfile({ ...profile, [g]: pins })
   const value = (v: bigint, p: Pin) => (v >> BigInt(p.bitOffset || 0)) & ((1n << BigInt(p.bitWidth || 1)) - 1n)
@@ -385,6 +416,12 @@ function Workbench({ live, profile, setProfile, measure, verify, onMeasured }: B
               <button type="button" class="btn second small" onClick={() => setState(0n)}>{t.reset}</button>
             </div>
           )}
+          <div class="share-bar">
+            <button type="button" class="btn second small" key={`share-${lang}`} onClick={(e) => copyText(e.currentTarget, shareFullUrl)}>
+              {t.shareCopyBtn}
+            </button>
+            <a class="btn outline small" href={shareHref}>{t.shareOpenLink}</a>
+          </div>
         </div>
         <div class="banks">
           {bank('inputs', c.nIn)}
@@ -395,13 +432,15 @@ function Workbench({ live, profile, setProfile, measure, verify, onMeasured }: B
       <TryIt live={live} profile={profile} hasIssues={issues.length > 0} verify={verify} />
       <Panel id="files" step={3} title={t.generateTitle}>
         {failure && <p class="error" role="alert">{translateError(failure, lang)}</p>}
-        {output ? (
+        {output && jsOutput ? (
           <Files
             files={[
-              { tab: t.tabs[0], name: `${output.libraryName}.sol`, text: output.library, lang: 'sol' },
-              { tab: t.tabs[1], name: `${output.libraryName}.t.sol`, text: output.test, lang: 'sol' },
-              { tab: t.tabs[2], name: 'pins.json', text: output.profile, lang: 'json' },
-              { tab: t.tabs[3], name: 'README.md', text: output.readme, lang: 'md' },
+              { tab: t.tabs[0], name: `${output.libraryName}.sol`, text: output.library, lang: 'sol', kind: 'sol' },
+              { tab: t.tabs[1], name: `${jsOutput.moduleName}.ts`, text: jsOutput.typescript, lang: 'ts', kind: 'js' },
+              { tab: t.tabs[2], name: `${jsOutput.moduleName}.js`, text: jsOutput.javascript, lang: 'js', kind: 'js' },
+              { tab: t.tabs[3], name: `${output.libraryName}.t.sol`, text: output.test, lang: 'sol', kind: 'sol' },
+              { tab: t.tabs[4], name: 'pins.json', text: output.profile, lang: 'json', kind: 'sol' },
+              { tab: t.tabs[5], name: 'README.md', text: output.readme, lang: 'md', kind: 'sol' },
             ]}
             rights={!output.compiledUnavailable}
           />
@@ -787,7 +826,7 @@ function Gas({ c, profile, measure, note, onMeasured }: { c: FlatCircuit; profil
   )
 }
 
-function Files({ files, rights }: { files: { tab: string; name: string; text: string; lang: Lang }[]; rights: boolean }) {
+function Files({ files, rights }: { files: { tab: string; name: string; text: string; lang: Lang; kind: 'sol' | 'js' }[]; rights: boolean }) {
   const lang = useLang()
   const t = APP_TEXT[lang]
   const [tab, setTab] = useState(0)
@@ -825,8 +864,17 @@ function Files({ files, rights }: { files: { tab: string; name: string; text: st
         </div>
       </div>
       <pre id="file" role="tabpanel" aria-labelledby={`tab${tab}`} tabIndex={0}><code dangerouslySetInnerHTML={{ __html: html }} /></pre>
-      <p class="run">{t.runFoundry} <code>forge test --fork-url https://rpc.xlayer.tech</code></p>
-      {rights && <p class="run">{t.rightsNote}</p>}
+      {file.kind === 'js' ? (
+        <p class="run">
+          {t.runJsNote}{' '}
+          <a href="/docs/javascript">{t.jsDocsLink} →</a>
+        </p>
+      ) : (
+        <>
+          <p class="run">{t.runFoundry} <code>forge test --fork-url https://rpc.xlayer.tech</code></p>
+          {rights && <p class="run">{t.rightsNote}</p>}
+        </>
+      )}
     </>
   )
 }

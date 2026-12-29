@@ -21,6 +21,7 @@ export interface FooterLink {
 export const NAV_LINKS: NavItem[] = [
   { href: '/', label: 'Home', labelZh: '首页' },
   { href: '/app/', label: 'Generator', labelZh: '生成器' },
+  { href: '/play/', label: 'Play', labelZh: '玩电路' },
   { href: '/docs/', label: 'Docs', labelZh: '文档' },
 ]
 
@@ -108,6 +109,9 @@ export const tapeoutTable = (t: Tapeout) =>
 
 export const DOCS = [
   { path: '/docs/', title: 'Quick start', titleZh: '快速开始', about: 'Turn a live TapeOut circuit into a typed Solidity library in four steps.', aboutZh: '四步将链上 TapeOut 电路转为强类型 Solidity 库。' },
+  { path: '/docs/javascript', title: 'JavaScript & TS', titleZh: 'JavaScript 与 TS', about: 'Call live X Layer circuits from browsers or Node.js with zero extra dependencies.', aboutZh: '零依赖在浏览器或 Node.js 中调用 X Layer 链上电路。' },
+  { path: '/docs/share', title: 'Share links', titleZh: '分享电路链接', about: 'Share any X Layer circuit with plain-language pin names and a live runner.', aboutZh: '为任意 X Layer 电路生成携带引脚名称的分享链接。' },
+  { path: '/docs/play', title: 'Play mode', titleZh: '玩电路模式', about: 'Flip switches and solve short logic puzzles running on real X Layer circuits.', aboutZh: '拨动开关，破解运行在真实 X Layer 电路上的趣味关卡。' },
   { path: '/docs/cli', title: 'Command line', titleZh: '命令行', about: 'Inspect a TapeOut circuit, generate its library and measure gas from a terminal.', aboutZh: '在终端中查看 TapeOut 电路、生成库并实测 Gas。' },
   { path: '/docs/modes', title: 'Live or compiled', titleZh: '实时与编译模式', about: 'When to call the TapeOut circuit and when to use its compiled copy, and how gas is measured.', aboutZh: '何时调用链上实时电路、何时使用编译副本，以及 Gas 测量方式。' },
   { path: '/docs/memory', title: 'Memory', titleZh: '状态与记忆', about: 'How to keep the state of a TapeOut circuit with latches in your own contract.', aboutZh: '如何在你的合约中保存带锁存器电路的跨拍状态。' },
@@ -117,7 +121,7 @@ export const DOCS = [
 ]
 
 /** All built multi-page routes. Add new pages here and in vite.config.ts automatically picks them up. */
-export const PAGES = ['/', '/app/', '/404', ...DOCS.map((d) => d.path)]
+export const PAGES = ['/', '/app/', '/c/', '/play/', '/404', ...DOCS.map((d) => d.path)]
 
 const renderNavLinks = (section: string, path: string) =>
   NAV_LINKS.map((item) => {

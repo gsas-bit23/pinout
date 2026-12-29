@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head><!-- @head --><!-- @docs-head --></head>
+  <body>
+    <!-- @header -->
+    <main id="main" class="wrap docs">
+      <!-- @docs-nav -->
+      <article>
+        <h1 data-zh="JavaScript 与 TypeScript">JavaScript &amp; TypeScript</h1>
+        <p class="lead" data-zh="除了 Solidity 库外，生成器还会输出零依赖的 TypeScript（.ts）和纯 JavaScript（.js）模块，可直接从浏览器或 Node.js 只读调用 X Layer 上的真实电路。">Alongside the Solidity library, the generator writes zero-dependency TypeScript (<code>.ts</code>) and plain JavaScript (<code>.js</code>) modules that call your circuit read-only on X Layer from any browser or Node.js 18+ app.</p>
+
+        <h2 data-zh="获取代码">Get the module</h2>
+        <ol>
+          <li data-zh-html='在<a href="/app/">生成器</a>中加载电路并确认引脚名称。'>Load a circuit in the <a href="/app/">generator</a> and name its pins.</li>
+          <li data-zh="在「生成代码」面板中切换到 TypeScript 或 JavaScript 标签页，点击复制或下载。">Switch to the <strong>TypeScript</strong> or <strong>JavaScript</strong> tab in the Generate panel, then copy or download the file.</li>
+        </ol>
+
+        <h2 data-zh="调用无记忆电路">Calling a combinational circuit</h2>
+        <p data-zh="生成的文件内置了 TAP-02 位打包、解包、范围越界检查和标准 fetch JSON-RPC 调用，无需安装额外 npm 包：">No extra packages are required. Pass ordinary numbers or <code>bigint</code> values and receive typed outputs:</p>
+        <pre data-lang="ts"><code>import { evaluate } from './Adder16Pinout.ts'
+
+const out = await evaluate({ a: 1200, b: 345 })
+console.log(out.sum) // 1545n</code></pre>
+
+        <h2 data-zh="调用带记忆电路">Calling a stateful circuit</h2>
+        <p data-zh="对于含锁存器的电路，生成的模块会提供 step() 和 unpackState()，从初始状态 0n 开始按拍推进：">Circuits with latches export <code>step()</code> (and <code>unpackState()</code> when state pins are named). Start from <code>0n</code> and pass <code>newState</code> into the next beat:</p>
+        <pre data-lang="ts"><code>import { step, unpackState } from './RateLimiter1023Pinout.ts'
+
+const beat1 = await step(0n, { call: true, newWindow: false })
+console.log(beat1.outputs.allow) // true
+console.log(unpackState(beat1.newState).used) // 1n</code></pre>
+
+        <h2 data-zh="位宽越界保护与自定义 RPC">Overflow checks and custom RPC</h2>
+        <ul>
+          <li data-zh-html="所有输入都按与 Solidity 完全一致的 TAP-02 低位优先顺序打包；传入负数、小数或超出引脚位宽的数值会直接抛出 <code>PinOverflowError</code>，不会静默截断。">Every input uses the exact same TAP-02 LSB-first packing as the Solidity output. Negative values, non-integers, or values too large for a pin throw <code>PinOverflowError</code> instead of truncating.</li>
+          <li data-zh-html="默认使用 X Layer 公开只读 RPC，也可传入 <code>{ rpcUrl: 'https://...' }</code> 覆盖节点地址。">Calls default to public X Layer read-only RPCs, or pass <code>{ rpcUrl: 'https://...' }</code> as the last argument to use your own endpoint.</li>
+        </ul>
+        <!-- @docs-pager -->
+      </article>
+    </main>
+    <!-- @footer -->
+    <script type="module" src="/docs.ts"></script>
+  </body>
+</html>

@@ -5,14 +5,13 @@ import { expect, it } from 'vitest'
 import { movePin } from '../web/app/App.tsx'
 import { highlight } from '../web/highlight.ts'
 import { HERO_CIRCUITS } from '../web/motion/circuit.ts'
-import { DOCS, fillPage } from '../web/parts.ts'
+import { DOCS, fillPage, PAGES } from '../web/parts.ts'
 import { decodeNetlist, evaluate, flatten, packBits } from '../src/core/netlist.ts'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 const gas = JSON.parse(read('data/gas.json'))
 const fileFor = (path: string) => `web${path}${path.endsWith('/') ? 'index' : ''}.html`
 const open = (path: string) => new DOMParser().parseFromString(fillPage(read(fileFor(path)), fileFor(path).slice(3), read), 'text/html')
-const PAGES = ['/', '/app/', '/404', ...DOCS.map((d) => d.path)]
 
 it('shows the measured gas of every circuit', () => {
   const rows = [...open('/').querySelectorAll('.gas tbody tr')].map((r) => [r.querySelector('a')!, ...r.querySelectorAll('td')].map((c) => c.textContent))

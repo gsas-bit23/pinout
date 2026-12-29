@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head><!-- @head --><!-- @docs-head --></head>
+  <body>
+    <!-- @header -->
+    <main id="main" class="wrap docs">
+      <!-- @docs-nav -->
+      <article>
+        <h1 data-zh="分享电路链接">Shareable circuit links</h1>
+        <p class="lead" data-zh="任意 X Layer 上的 TapeOut 电路都可以生成一个独立分享链接，携带你起好的引脚名称，点开即可免费试运行。">Every TapeOut circuit on X Layer can have its own page at <code>/c/</code> with plain-language pin names and a built-in live runner—no wallet needed.</p>
+
+        <h2 data-zh="如何创建分享链接">How to share a circuit</h2>
+        <ol>
+          <li data-zh-html='在<a href="/app/">生成器</a>中加载任意电路，并为输入、输出和状态引脚命名。'>Load any circuit in the <a href="/app/">generator</a> and name its inputs and outputs.</li>
+          <li data-zh="点击「复制分享链接」，或者直接点击「打开分享页」预览效果。">Click <strong>Share link</strong> to copy the URL, or <strong>Open share page</strong> to preview it.</li>
+          <li data-zh="收到链接的人无需钱包或注册，打开就能看到相同的引脚名称，并直接用普通数字试运行和在 X Layer 上只读验证。">Anyone who opens the link sees the same pin names, can try ordinary numbers immediately, and can verify the answer read-only against X Layer.</li>
+        </ol>
+
+        <h2 data-zh="链接里包含什么">What is in the link</h2>
+        <p data-zh="分享链接将处理器编号（或地址）、电路 ID 和紧凑编码的引脚名称保存在网址参数中：">The link carries the processor number (or address), circuit id, and a compact list of pin names right in the URL:</p>
+        <pre data-lang="sh"><code>/c/?p=39&amp;c=13&amp;n=v1~Adder16~a.0.16u-b.16.16u~sum.0.17u</code></pre>
+        <ul>
+          <li data-zh-html="<code>p</code>：X Layer 处理器编号（如 <code>39</code>）或其 <code>0x</code> 合约地址。"><code>p</code>: processor number (such as <code>39</code>) or its <code>0x</code> address.</li>
+          <li data-zh-html="<code>c</code>：该处理器上的电路 ID（如 <code>13</code>）。"><code>c</code>: circuit id on that processor (such as <code>13</code>).</li>
+          <li data-zh-html="<code>n</code>（可选）：紧凑编码的引脚名称、位偏移、位宽与类型。"><code>n</code> (optional): compact pin names, bit offsets, widths, and types.</li>
+        </ul>
+
+        <h2 data-zh="未命名的电路">Unnamed circuits</h2>
+        <p data-zh-html='如果链接省略了 <code>n</code> 且不是内置示例，分享页仍能正常加载真实电路，显示默认位名称（如 <code>in0</code>、<code>out0</code>），并提示「引脚尚未命名」以及直达<a href="/app/">生成器</a>命名引脚的入口。'>If a link omits <code>n</code> for a circuit that has not been named yet, the page still loads the real circuit with default bit names (<code>in0</code>, <code>out0</code>), notes that pins are not named yet, and offers one click to name them in the <a href="/app/">generator</a>.</p>
+
+        <h2 data-zh="安全校验">Link validation</h2>
+        <p data-zh="页面在解析前会严格检查处理器、电路 ID、引脚名称、位宽与重叠情况。损坏、超长或与真实电路引脚不匹配的链接会被安全拒绝，并显示友好提示。">Every part of the link is checked before use. Malformed, oversized, overlapping, or out-of-range pin lists are rejected cleanly with a helpful message.</p>
+        <!-- @docs-pager -->
+      </article>
+    </main>
+    <!-- @footer -->
+    <script type="module" src="/docs.ts"></script>
+  </body>
+</html>

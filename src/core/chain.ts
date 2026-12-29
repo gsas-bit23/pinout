@@ -98,3 +98,25 @@ export async function evalOnChain(client: Client, processor: Address, circuitId:
     throw new Error(NO_ANSWER, { cause: e })
   }
 }
+
+/** Read-only eth_call of step(circuitId, packedState, packedInputs) on the processor contract. */
+export async function stepOnChain(
+  client: Client,
+  processor: Address,
+  circuitId: bigint,
+  stateHex: Hex,
+  inputsHex: Hex,
+): Promise<{ newState: Hex; outputs: Hex }> {
+  try {
+    const [newState, outputs] = await readContract(client, {
+      address: processor,
+      abi: circuitsAbi,
+      functionName: 'step',
+      args: [circuitId, stateHex, inputsHex],
+    })
+    return { newState, outputs }
+  } catch (e) {
+    if (/no circuit|returned no data|revert/i.test(String(e))) throw new Error(`Circuit #${circuitId} could not be evaluated on chain`)
+    throw new Error(NO_ANSWER, { cause: e })
+  }
+}

@@ -37,7 +37,11 @@ render(
     load={(p, c) => loadCircuit(client, p, c)}
     measure={(c, profile, onStage) => measure(client, c, profile, onStage)}
     verify={(p, c, hex) => evalOnChain(client, p, c, hex)}
-    initial={q.get('p') && q.get('c') ? { processor: q.get('p')!, circuitId: q.get('c')! } : undefined}
+    initial={
+      q.get('p') && q.get('c')
+        ? { processor: q.get('p')!, circuitId: q.get('c')!, encodedPins: q.get('n') ?? undefined }
+        : undefined
+    }
   />,
   root,
 )
