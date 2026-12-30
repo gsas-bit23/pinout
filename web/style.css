@@ -1365,3 +1365,8 @@ article p a code { color: inherit; }
   }
 }
 }
+
+/* Original Pinout mark */
+.brand .brand-svg { width: 20px; height: 24px; fill: none; stroke: var(--accent-text); stroke-width: 2.6; stroke-linecap: round; flex: none; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.brand:hover .brand-svg { transform: scale(1.07); }
+.brand-sm .brand-svg { width: 17px; height: 20px; }
