@@ -101,6 +101,7 @@ interface PulseOrb {
   duration: number
   mesh: Mesh
   halo: Sprite
+  trail: Sprite[]
   color: Color
   lightIdx: number
   baseScale: number
@@ -321,6 +322,20 @@ function disposeObjectTree(root: Object3D): void {
   for (const m of materials) m.dispose()
 }
 
+const gltfBytesCache = new Map<PlayCircuitId, Promise<ArrayBuffer>>()
+
+function fetchGlbBytes(circuit: PlayCircuitId): Promise<ArrayBuffer> {
+  const cached = gltfBytesCache.get(circuit)
+  if (cached) return cached
+  const p = fetch(REACTIVE_MODELS[circuit]).then((res) => {
+    if (!res.ok) throw new Error(`GLB HTTP ${res.status}`)
+    return res.arrayBuffer()
+  })
+  p.catch(() => gltfBytesCache.delete(circuit))
+  gltfBytesCache.set(circuit, p)
+  return p
+}
+
 export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null {
   if (typeof window === 'undefined' || typeof WebGLRenderingContext === 'undefined') {
     return null
@@ -373,7 +388,7 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
   const keyLight = new DirectionalLight(0xe8eeff, 2.2)
   keyLight.position.set(-2.8, 6.4, 4.2)
   keyLight.castShadow = true
-  keyLight.shadow.mapSize.set(1024, 1024)
+  keyLight.shadow.mapSize.set(512, 512)
   keyLight.shadow.camera.near = 1.0
   keyLight.shadow.camera.far = 16.0
   keyLight.shadow.camera.left = -4.2
@@ -382,7 +397,7 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
   keyLight.shadow.camera.bottom = -4.2
   keyLight.shadow.bias = -0.0008
   keyLight.shadow.normalBias = 0.015
-  keyLight.shadow.radius = 4
+  keyLight.shadow.radius = 3
   scene.add(keyLight)
 
   const rimViolet = new DirectionalLight(0x8b6eff, 1.55)
@@ -404,7 +419,7 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
   const glowTex = makeGlowTexture()
   const ringTex = makeSoftRingTexture()
   const floorAlphaTex = makeFloorAlphaTexture()
-  const orbGeo = new SphereGeometry(0.05, 12, 10)
+  const orbGeo = new SphereGeometry(0.082, 14, 12)
   const ringPlaneGeo = new PlaneGeometry(1, 1)
 
   // Seamless dark obsidian studio floor (soft contact shadows & colored bounce, dissolved seamlessly by fog)
@@ -510,6 +525,10 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
       fxGroup.remove(orb.halo)
       ;(orb.mesh.material as Material).dispose()
       orb.halo.material.dispose()
+      for (const ts of orb.trail) {
+        fxGroup.remove(ts)
+        ts.material.dispose()
+      }
     }
     activeOrbs.length = 0
     for (const ring of activeRings) {
@@ -523,7 +542,7 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
     }
   }
 
-  function spawnOrb(points: [number, number, number][], color: Color, duration = 0.36, scale = 1.0) {
+  function spawnOrb(points: [number, number, number][], color: Color, duration = 0.45, scale = 1.0) {
     if (reducedMotion || disposed || points.length < 2) return
     const vecs = points.map(([x, y, z]) => new Vector3(x, y, z))
     const segLengths: number[] = []
@@ -535,14 +554,22 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
     }
     if (totalLen <= 0.0001) return
 
-    const coreCol = color.clone().lerp(C_WHITE_CYAN, 0.55)
+    const coreCol = color.clone().lerp(C_WHITE_CYAN, 0.72)
     const coreMat = new MeshBasicMaterial({ color: coreCol })
     const mesh = new Mesh(orbGeo, coreMat)
     mesh.position.copy(vecs[0]!)
     mesh.scale.setScalar(scale)
 
-    const halo = createGlowSprite(glowTex, color, 0.5 * scale, 0.9)
+    const halo = createGlowSprite(glowTex, color, 0.95 * scale, 1.0)
     halo.position.copy(vecs[0]!)
+
+    const trail: Sprite[] = []
+    for (let j = 0; j < 5; j++) {
+      const ts = createGlowSprite(glowTex, color, (0.72 - j * 0.11) * scale, 0)
+      ts.position.copy(vecs[0]!)
+      fxGroup.add(ts)
+      trail.push(ts)
+    }
 
     fxGroup.add(mesh)
     fxGroup.add(halo)
@@ -558,6 +585,7 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
       duration,
       mesh,
       halo,
+      trail,
       color: color.clone(),
       lightIdx,
       baseScale: scale,
@@ -888,7 +916,8 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
       if (MeshoptDecoder && MeshoptDecoder.ready) {
         await MeshoptDecoder.ready
       }
-      const gltf = await loader.loadAsync(REACTIVE_MODELS[circuit])
+      const buf = await fetchGlbBytes(circuit)
+      const gltf = await loader.parseAsync(buf, '')
       const rig = buildCircuitRig(circuit, gltf.scene)
       if (disposed) {
         disposeObjectTree(rig.group)
@@ -926,12 +955,12 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
               [-0.42, 0.56, z * 0.35],
             ],
             turnedOn ? C_CYAN : C_VIOLET,
-            0.34,
-            turnedOn ? 1.05 : 0.78,
+            0.46,
+            turnedOn ? 1.25 : 0.95,
           )
         }
       }
-      pendingCommitAtMs = nowMs + 310
+      pendingCommitAtMs = nowMs + 360
     } else if (next.circuit === 'adder' && inputChanged) {
       const diff = prev!.inputWord ^ next.inputWord
       for (let k = 0; k < 4; k++) {
@@ -946,8 +975,8 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
               [0, 0.59, 0],
             ],
             C_VIOLET_SOFT,
-            0.36,
-            on ? 1.08 : 0.78,
+            0.46,
+            on ? 1.28 : 0.95,
           )
         }
         if (((diff >> BigInt(16 + k)) & 1n) === 1n) {
@@ -961,12 +990,12 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
               [0, 0.59, 0],
             ],
             C_AMBER,
-            0.36,
-            on ? 1.08 : 0.78,
+            0.46,
+            on ? 1.28 : 0.95,
           )
         }
       }
-      pendingCommitAtMs = nowMs + 330
+      pendingCommitAtMs = nowMs + 360
     } else if (next.circuit === 'multiplier' && inputChanged) {
       const diff = prev!.inputWord ^ next.inputWord
       for (let k = 0; k < 4; k++) {
@@ -980,8 +1009,8 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
               [1.35, 0.33, z],
             ],
             C_VIOLET_SOFT,
-            0.38,
-            on ? 1.08 : 0.78,
+            0.46,
+            on ? 1.25 : 0.95,
           )
         }
         if (((diff >> BigInt(8 + k)) & 1n) === 1n) {
@@ -994,12 +1023,12 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
               [x, 0.36, -1.35],
             ],
             C_CYAN,
-            0.38,
-            on ? 1.08 : 0.78,
+            0.46,
+            on ? 1.25 : 0.95,
           )
         }
       }
-      pendingCommitAtMs = nowMs + 330
+      pendingCommitAtMs = nowMs + 360
     } else if (next.circuit === 'limiter') {
       if (inputChanged) {
         const diff = prev!.inputWord ^ next.inputWord
@@ -1139,20 +1168,19 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
     if (reducedMotion || activeOrbs.length >= 4) return
     if (view.circuit === 'sevenseg') {
       const litPads = [0, 1, 2, 3].filter((k) => view.inputsA[k])
-      if (litPads.length > 0) {
-        const k = litPads[Math.floor(clockSec * 1.7) % litPads.length]!
-        const z = -0.66 + k * 0.44
-        spawnOrb(
-          [
-            [-1.92, 0.22, z],
-            [-1.28, 0.21, z],
-            [-0.96, 0.28, z * 0.65],
-          ],
-          C_CYAN,
-          0.65,
-          0.6,
-        )
-      }
+      const pool = litPads.length > 0 ? litPads : [0, 1, 2, 3]
+      const k = pool[Math.floor(clockSec * 1.7) % pool.length]!
+      const z = -0.66 + k * 0.44
+      spawnOrb(
+        [
+          [-1.92, 0.23, z],
+          [-1.28, 0.22, z],
+          [-0.96, 0.29, z * 0.65],
+        ],
+        litPads.length > 0 ? C_CYAN : C_VIOLET_SOFT,
+        0.72,
+        litPads.length > 0 ? 0.8 : 0.62,
+      )
     } else if (view.circuit === 'adder') {
       const hasA = view.inputsA.some(Boolean)
       const hasB = view.inputsB.some(Boolean)
@@ -1275,10 +1303,10 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
         const onB = inputView.inputsB[k] ?? false
         if (onA) aCount++
         if (onB) bCount++
-        lerpEmissive(rig.mats.get(`AddPadMat_a_${k}`), onA ? C_VIOLET_SOFT : C_DIM_VIOLET, onA ? 2.7 * breathe : 0.14, 12, dampDt, instant)
-        lerpEmissive(rig.mats.get(`AddPadMat_b_${k}`), onB ? C_AMBER : C_DIM_AMBER, onB ? 2.7 * breathe : 0.14, 12, dampDt, instant)
-        setSpriteGlow(rig.sprites[`padA_${k}`], C_VIOLET_SOFT, onA ? 0.62 * breathe : 0, onA ? 0.52 : 0.24, 12, dampDt, instant)
-        setSpriteGlow(rig.sprites[`padB_${k}`], C_AMBER, onB ? 0.62 * breathe : 0, onB ? 0.52 : 0.24, 12, dampDt, instant)
+        lerpEmissive(rig.mats.get(`AddPadMat_a_${k}`), onA ? C_VIOLET_SOFT : C_DIM_VIOLET, onA ? 3.8 * breathe : 0.12, 12, dampDt, instant)
+        lerpEmissive(rig.mats.get(`AddPadMat_b_${k}`), onB ? C_AMBER : C_DIM_AMBER, onB ? 3.8 * breathe : 0.12, 12, dampDt, instant)
+        setSpriteGlow(rig.sprites[`padA_${k}`], C_VIOLET_SOFT, onA ? 0.88 * breathe : 0, onA ? 0.82 : 0.24, 12, dampDt, instant)
+        setSpriteGlow(rig.sprites[`padB_${k}`], C_AMBER, onB ? 0.88 * breathe : 0, onB ? 0.82 : 0.24, 12, dampDt, instant)
       }
 
       const aPower = aCount / 4
@@ -1315,7 +1343,7 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
         const bitOn = outView.outputBits[k] ?? false
         const laneCol = k % 2 === 0 ? C_CYAN : C_EMERALD
         const wave = reducedMotion ? 1 : 0.88 + 0.12 * Math.sin(clockSec * 3.4 - k * 0.5)
-        const target = bitOn ? (2.4 + sumNorm * 0.9) * wave + rig.mergeFlash * 1.2 : sumVal > 0 ? 0.3 * wave : 0.14
+        const target = bitOn ? (3.5 + sumNorm * 1.2) * wave + rig.mergeFlash * 1.6 : sumVal > 0 ? 0.24 * wave : 0.12
         lerpEmissive(rig.mats.get(`StreamSum_Mat_${k}`), bitOn || sumVal > 0 ? laneCol : C_DIM_RAIL, target, 10, dampDt, instant)
       }
 
@@ -1620,26 +1648,46 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
         fxGroup.remove(orb.halo)
         ;(orb.mesh.material as Material).dispose()
         orb.halo.material.dispose()
+        for (const ts of orb.trail) {
+          fxGroup.remove(ts)
+          ts.material.dispose()
+        }
         activeOrbs.splice(i, 1)
         continue
       }
 
-      samplePolyline(orb, easeInOutQuad(p), pos)
+      const headT = easeInOutQuad(p)
+      samplePolyline(orb, headT, pos)
       orb.mesh.position.copy(pos)
       orb.halo.position.copy(pos)
 
       const env = Math.sin(p * Math.PI)
-      const sc = orb.baseScale * (0.6 + 0.52 * env)
+      const sc = orb.baseScale * (0.72 + 0.48 * env)
       orb.mesh.scale.setScalar(sc)
-      orb.halo.scale.setScalar(0.54 * sc)
-      orb.halo.material.opacity = 0.88 * env
+      orb.halo.scale.setScalar(0.95 * sc)
+      orb.halo.material.opacity = Math.min(1, 1.0 * env + 0.15)
+
+      const tailPos = new Vector3()
+      for (let j = 0; j < orb.trail.length; j++) {
+        const ts = orb.trail[j]!
+        const tailT = headT - (j + 1) * 0.055
+        if (tailT <= 0) {
+          ts.material.opacity = 0
+        } else {
+          samplePolyline(orb, tailT, tailPos)
+          ts.position.copy(tailPos)
+          const fade = (1 - (j + 1) / (orb.trail.length + 1)) * env
+          ts.scale.setScalar((0.76 - j * 0.1) * sc)
+          ts.material.opacity = fade * 0.85
+        }
+      }
 
       const pl = pulseLights[orb.lightIdx]
       if (pl) {
         pl.visible = true
-        pl.position.set(pos.x, pos.y + 0.3, pos.z)
+        pl.position.set(pos.x, pos.y + 0.32, pos.z)
         pl.color.copy(orb.color)
-        pl.intensity = Math.max(pl.intensity, 1.8 * env * orb.baseScale)
+        pl.intensity = Math.max(pl.intensity, 2.8 * env * orb.baseScale)
       }
     }
 
@@ -1669,13 +1717,17 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
     pointerX = reducedMotion ? 0 : expDamp(pointerX, pointerTargetX, 5, dampDt)
     pointerY = reducedMotion ? 0 : expDamp(pointerY, pointerTargetY, 5, dampDt)
 
-    const swayX = reducedMotion ? 0 : Math.sin(clockSec * 0.42) * preset.swayX + pointerX * 0.22
-    const swayY = reducedMotion ? 0 : Math.sin(clockSec * 0.31) * preset.swayY + pointerY * 0.1
-    const swayZ = reducedMotion ? 0 : Math.cos(clockSec * 0.42) * preset.swayZ
+    // Noticeable, tasteful ±8.3° orbital sway around target + subtle vertical breathing
+    const orbitAngle = reducedMotion ? 0 : Math.sin(clockSec * 0.85) * 0.145 + pointerX * 0.09
+    const elevOffset = reducedMotion ? 0 : Math.sin(clockSec * 0.62) * 0.14 + pointerY * 0.08
+    const dx = preset.pos[0] - preset.target[0]
+    const dz = preset.pos[2] - preset.target[2]
+    const cosA = Math.cos(orbitAngle)
+    const sinA = Math.sin(orbitAngle)
 
-    const tx = preset.pos[0] + swayX
-    const ty = preset.pos[1] + swayY
-    const tz = preset.pos[2] + swayZ
+    const tx = preset.target[0] + dx * cosA + dz * sinA
+    const ty = preset.pos[1] + elevOffset
+    const tz = preset.target[2] - dx * sinA + dz * cosA
 
     if (instant) {
       camCurrentPos.set(tx, ty, tz)
@@ -1717,7 +1769,7 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
 
       idleShimmerTimer -= rawDt
       if (idleShimmerTimer <= 0) {
-        idleShimmerTimer = 1.9 + (clockSec % 0.7)
+        idleShimmerTimer = 1.15 + (clockSec % 0.4)
         spawnIdleShimmer(displayedView ?? latestView)
       }
 
@@ -1774,6 +1826,24 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
     ro.observe(opts.container)
   }
 
+  let preloadTimer: number | null = null
+  let preloaded = false
+  function schedulePreload(except: PlayCircuitId) {
+    if (preloaded || disposed) return
+    preloaded = true
+    const rest = (Object.keys(REACTIVE_MODELS) as PlayCircuitId[]).filter((id) => id !== except)
+    preloadTimer = window.setTimeout(() => {
+      preloadTimer = null
+      let chain = Promise.resolve()
+      for (const id of rest) {
+        chain = chain.then(() => {
+          if (disposed || rigCache.has(id)) return
+          return loadRig(id).then(() => undefined).catch(() => undefined)
+        })
+      }
+    }, 1600)
+  }
+
   function activateRig(rig: CircuitRig) {
     if (activeRig && activeRig !== rig) {
       scene.remove(activeRig.group)
@@ -1795,6 +1865,7 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
     }
     renderOnce(true)
     opts.onReady?.(rig.circuit)
+    schedulePreload(rig.circuit)
     syncLoop()
   }
 
@@ -1812,7 +1883,6 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
     if (activeRig && activeRig.circuit !== circuit) {
       scene.remove(activeRig.group)
       activeRig = null
-      renderer.clear()
     }
     opts.onLoading?.(circuit)
 
@@ -1878,6 +1948,10 @@ export function createChip3DStage(opts: Chip3DOptions): Chip3DController | null 
     dispose() {
       if (disposed) return
       disposed = true
+      if (preloadTimer !== null) {
+        clearTimeout(preloadTimer)
+        preloadTimer = null
+      }
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId)
         rafId = null
