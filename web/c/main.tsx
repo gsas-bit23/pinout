@@ -1,5 +1,5 @@
 import { render } from 'preact'
-import { evalOnChain, loadCircuit, makeClient, stepOnChain } from '../../src/core/chain.ts'
+import { evalOnChain, loadCircuit, makeFastClient, stepOnChain } from '../../src/core/chain.ts'
 import { initI18n } from '../i18n.ts'
 import { initMotion } from '../motion/reveal.ts'
 import { ShareApp } from './ShareApp.tsx'
@@ -7,7 +7,7 @@ import { ShareApp } from './ShareApp.tsx'
 initI18n()
 initMotion()
 
-const client = makeClient()
+const client = makeFastClient()
 const root = document.getElementById('root')!
 
 render(

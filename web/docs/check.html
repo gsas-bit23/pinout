@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head><!-- @head --><!-- @docs-head --></head>
+  <body>
+    <!-- @header -->
+    <main id="main" class="wrap docs">
+      <!-- @docs-nav -->
+      <article>
+        <h1 data-zh="检查电路">Check a circuit</h1>
+        <p class="lead" data-zh-html='打开 <a href="/check/">/check/</a>，粘贴 Pinout 链接或输入处理器与电路 ID，即可免费、无需钱包地查看任意 X Layer TapeOut 电路的客观事实。'>Open <a href="/check/">/check/</a> and paste a Pinout link or enter a processor and circuit id to inspect plain facts about any TapeOut circuit on X Layer. Free, read-only, and no wallet needed.</p>
+
+        <h2 data-zh="可以输入什么">What you can enter</h2>
+        <ul>
+          <li data-zh-html="<strong>处理器编号与电路 ID</strong>：例如处理器 <code>39</code>、电路 <code>13</code>，或者处理器的完整 <code>0x</code> 合约地址。"><strong>Processor and circuit id</strong>: a processor number such as <code>39</code> (or its <code>0x</code> address) and a whole-number circuit id such as <code>13</code>.</li>
+          <li data-zh-html="<strong>Pinout 链接</strong>：以 <code>/c/</code>、<code>/app/</code> 或 <code>/check/</code> 开头的 Pinout 链接。如果链接带有引脚名称（<code>n=</code>），检查页会一并校验并沿用。"><strong>A Pinout link</strong>: a <code>/c/</code>, <code>/app/</code>, or <code>/check/</code> link. If it carries pin names (<code>n=</code>), the page checks that they fit the circuit and shows them.</li>
+          <li data-zh-html="<strong>成对粘贴</strong>：如 <code>39, 13</code>、<code>39 13</code> 或 <code>0x... 13</code>。"><strong>A pair</strong>: <code>39, 13</code>, <code>39 13</code>, or <code>0x... 13</code>.</li>
+        </ul>
+        <p data-zh="如果粘贴的是其他网站的链接，Pinout 不会猜测其含义，而是提示你直接输入处理器编号（或地址）与电路 ID。">If you paste a link from another site, Pinout does not guess what it points to—it asks for the processor and circuit id directly.</p>
+
+        <h2 data-zh="页面展示的每一项内容">What each section shows</h2>
+        <ul>
+          <li data-zh-html="<strong>规模与信息</strong>：输入位数、输出位数、NAND 逻辑门数量、锁存器数量（以及是否带有记忆）、网表字节数。"><strong>Size</strong>: number of input bits, output bits, NAND gates, latches (whether the circuit has memory), and netlist byte length.</li>
+          <li data-zh-html="<strong>能否在 X Layer 上运行</strong>：向 X Layer 链上处理器发起若干次只读调用（组合电路调用 <code>eval</code>，带记忆电路按拍调用 <code>step</code>），将链上返回与该电路自身网表的本地计算逐一比对，并如实展示一致次数或差异。"><strong>Does it run on X Layer</strong>: runs a few read-only calls against the live X Layer processor (<code>eval</code> for combinational circuits, or a short <code>step</code> sequence for circuits with memory) and compares each answer with the circuit's own netlist design.</li>
+          <li data-zh-html="<strong>试一试</strong>：直接在浏览器里输入数字或开关测试该电路，也可以点击按钮与 X Layer 链上结果实时比对。若未提供引脚名称，则按默认位名称显示并注明「引脚尚未命名」。"><strong>Try it</strong>: test your own inputs right on the page and verify any single run read-only on X Layer. When no pin names were provided, default bit names are shown with a clear note.</li>
+          <li data-zh-html="<strong>复制与同功能比对</strong>：与 Pinout 在固定区块快照中采样的一批真实电路做比对。它会区分「字节完全相同的副本」和「字节不同但功能完全相同」，并在页面上始终标明比对范围（样本数量与区块号）。"><strong>Copies</strong>: compares the circuit against a fixed snapshot of real X Layer circuits and reports whether another circuit in that set has identical bytes or computes the same function with different bytes. The exact count and block number are always shown.</li>
+          <li data-zh-html="<strong>依赖的子电路</strong>：列出该电路通过 <code>REF</code> 直接引用的子电路地址、ID 与门数量，点击即可继续检查子电路。"><strong>Builds on</strong>: lists any sub-circuits referenced directly by <code>REF</code> records, with their gate counts and links to check each one.</li>
+          <li data-zh-html="<strong>当前持有人</strong>：通过只读查询展示该电路当前的持有人地址，并链接到 OKLink；若查询失败则省略，不做猜测。"><strong>Current holder</strong>: reads the current holder address from the processor contract and links to OKLink. If the read fails, this row is omitted.</li>
+        </ul>
+
+        <h2 data-zh="同功能比对的边界">Limits of the copy check</h2>
+        <p data-zh="只有在能够穷举全部组合时，Pinout 才会判断两个字节不同的电路是否「计算相同功能」：组合电路要求输入位数不超过 16 位（最多 65,536 种输入）；带记忆电路要求输入位与状态位合计不超过 16 位，并对所有状态与输入组合检验单拍输出和下一状态。超过 16 位时，页面会如实说明未执行同功能比对。">Pinout only reports that two different-byte circuits compute the same function when every case can be checked exhaustively: up to 16 input bits for combinational circuits, or up to 16 combined input and state bits for circuits with memory (checking both outputs and next state on every single-beat combination). Above 16 bits, the page states that the same-function check was not done.</p>
+        <p data-zh="未在快照样本中发现匹配项，仅表示与这些已采样电路不同，并不代表整个 X Layer 上不存在其他相同或相似电路。">Finding no match in the compared set only means none of those sampled circuits matched; it is never a claim that no other copy exists on X Layer.</p>
+
+        <h2 data-zh="只提供客观事实">Facts only</h2>
+        <p data-zh="检查页只展示链上可核验的事实，不包含价格预测、评分或任何财务建议。请结合页面底部的「请自行核对的事项」独立判断。">The check page shows verifiable on-chain facts only—never price estimates, ratings, or financial advice. Review the short checklist at the bottom of the page and verify details directly before acting.</p>
+        <!-- @docs-pager -->
+      </article>
+    </main>
+    <!-- @footer -->
+    <script type="module" src="/docs.ts"></script>
+  </body>
+</html>

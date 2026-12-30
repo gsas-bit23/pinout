@@ -59,7 +59,7 @@ describe('i18n static pages & @p_inout metadata', () => {
     expect(document.title).toContain('Solidity')
     expect(document.title).toContain('电路')
     expect(document.querySelector('h1')?.textContent).toContain('TapeOut 电路')
-    expect([...document.querySelectorAll('header nav a')].map((a) => a.textContent)).toEqual(['首页', '生成器', '玩电路', '文档'])
+    expect([...document.querySelectorAll('header nav a')].map((a) => a.textContent)).toEqual(['首页', '生成器', '玩电路', '检查', '文档'])
     expect([...document.querySelectorAll('.gas thead th')].map((th) => th.textContent)).toEqual(['电路', '实时模式', '编译模式', '节省 Gas'])
     expect(document.querySelector('#live table th')?.textContent).toContain('电路 #')
     expect(document.querySelector('footer p')?.textContent).toContain('非官方社区工具')

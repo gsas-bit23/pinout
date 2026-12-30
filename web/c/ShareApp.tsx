@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { Address } from 'viem'
-import type { LiveCircuit } from '../../src/core/chain.ts'
+import { FAST_LOAD_DEADLINE_MS, withDeadline, type LiveCircuit } from '../../src/core/chain.ts'
 import { packBits, unpackBits, type Hex } from '../../src/core/netlist.ts'
 import { defaultProfile, type Pin, type PinProfile } from '../../src/core/profile.ts'
 import { bindDecodedPins, buildCircuitPath, buildShareUrl, parseShareQuery } from '../../src/core/share.ts'
@@ -24,9 +24,10 @@ export interface ShareAppProps {
   verifyEval?: (processor: Address, circuitId: bigint, inputsHex: Hex) => Promise<Hex>
   verifyStep?: (processor: Address, circuitId: bigint, stateHex: Hex, inputsHex: Hex) => Promise<{ newState: Hex; outputs: Hex }>
   search?: string
+  loadTimeoutMs?: number
 }
 
-const EXAMPLE_MEDIA: Record<string, { poster: string; webm: string; mp4: string }> = {
+export const EXAMPLE_MEDIA: Record<string, { poster: string; webm: string; mp4: string }> = {
   '0x60918c204f3c94630d3d793738fc36293c8405d6#1023': {
     poster: '/media/ex-limiter-poster.webp',
     webm: '/media/ex-limiter.webm',
@@ -54,7 +55,7 @@ const EXAMPLE_MEDIA: Record<string, { poster: string; webm: string; mp4: string 
   },
 }
 
-const DEFAULT_MEDIA = {
+export const DEFAULT_MEDIA = {
   poster: '/media/how-pins-poster.webp',
   webm: '/media/how-pins.webm',
   mp4: '/media/how-pins.mp4',
@@ -64,7 +65,7 @@ const n = (x: number) => x.toLocaleString('en')
 const message = (e: unknown) => (e as { shortMessage?: string }).shortMessage ?? (e as Error).message ?? String(e)
 const shortAddr = (a: string) => `${a.slice(0, 8)}…${a.slice(-6)}`
 
-export function ShareApp({ load, verifyEval, verifyStep, search }: ShareAppProps) {
+export function ShareApp({ load, verifyEval, verifyStep, search, loadTimeoutMs = FAST_LOAD_DEADLINE_MS }: ShareAppProps) {
   const lang = useLang()
   const st = SHARE_TEXT[lang]
   const at = APP_TEXT[lang]
@@ -78,6 +79,7 @@ export function ShareApp({ load, verifyEval, verifyStep, search }: ShareAppProps
   const [loadError, setLoadError] = useState('')
   const [pinMismatch, setPinMismatch] = useState('')
   const [pickForm, setPickForm] = useState({ processor: '', circuitId: '' })
+  const [retryCount, setRetryCount] = useState(0)
   const turn = useRef(0)
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export function ShareApp({ load, verifyEval, verifyStep, search }: ShareAppProps
     setBusy(true)
     setLoadError('')
     setPinMismatch('')
-    load(parsed.processor, parsed.circuitId)
+    withDeadline(load(parsed.processor, parsed.circuitId), loadTimeoutMs)
       .then((c) => {
         if (mine !== turn.current) return
         const where = { chainId: 196, processor: c.processor, circuitId: String(c.circuitId) }
@@ -131,7 +133,7 @@ export function ShareApp({ load, verifyEval, verifyStep, search }: ShareAppProps
         setLoadError(message(e))
         setBusy(false)
       })
-  }, [parsed])
+  }, [parsed, retryCount, loadTimeoutMs])
 
   function navigateToCircuit(proc: string, cid: string) {
     const p = proc.trim()
@@ -155,7 +157,12 @@ export function ShareApp({ load, verifyEval, verifyStep, search }: ShareAppProps
           <p class="share-error-msg">{errText}</p>
           <p>{st.badLinkHint}</p>
           <div class="share-actions">
-            <a class="btn" href="/app/">{st.openInGenerator}</a>
+            {loadError && (
+              <button type="button" class="btn" onClick={() => setRetryCount((k) => k + 1)}>
+                {st.tryAgain}
+              </button>
+            )}
+            <a class={loadError ? 'btn second' : 'btn'} href="/app/">{st.openInGenerator}</a>
             <a class="btn second" href="/c/">{st.examplesTitle}</a>
             <a class="btn outline" href="/docs/share">{st.docsLink}</a>
           </div>
@@ -239,6 +246,12 @@ export function ShareApp({ load, verifyEval, verifyStep, search }: ShareAppProps
     profile: named ? profile : null,
     lang: lang === 'zh' ? 'zh' : undefined,
   })
+  const checkHref = buildCircuitPath('/check/', {
+    processor: parsed.processor,
+    circuitId: parsed.circuitId,
+    profile: named ? profile : null,
+    lang: lang === 'zh' ? 'zh' : undefined,
+  })
 
   const gatesSummary = [
     `${n(c.counts.nand)} NAND`,
@@ -268,6 +281,7 @@ export function ShareApp({ load, verifyEval, verifyStep, search }: ShareAppProps
               {st.copyLink}
             </button>
             <a class="btn second" href={genHref}>{st.openInGenerator}</a>
+            <a class="btn outline" href={checkHref}>{st.checkBeforeBuy}</a>
             <a class="btn outline" href="/play/">{st.playLink}</a>
           </div>
         </div>
@@ -374,7 +388,7 @@ interface ShareSnapshot {
   outputs: DecodedPin[]
 }
 
-function ShareTryPanel({
+export function ShareTryPanel({
   live,
   profile,
   verifyEval,
