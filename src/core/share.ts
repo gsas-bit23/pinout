@@ -217,7 +217,7 @@ export function bindDecodedPins(
 }
 
 export function buildCircuitPath(
-  basePath: '/c/' | '/app/',
+  basePath: '/c/' | '/app/' | '/check/',
   opts: {
     processor: string
     circuitId: string | bigint

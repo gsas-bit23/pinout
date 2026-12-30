@@ -1191,16 +1191,17 @@ article p a code { color: inherit; }
 
 @media (max-width: 640px) {
   .wrap { padding-inline: 16px; }
-  .top .wrap { height: 58px; gap: 6px; padding-inline: 12px; }
-  .brand { gap: 6px; font-size: 14.5px; }
-  .brand-mark { width: 20px; height: 20px; }
-  .top nav { gap: 2px; }
-  .top nav a { padding: 0 6px; font-size: 12.5px; height: 30px; }
+  .top .wrap { height: 58px; gap: 4px; padding-inline: 10px; }
+  .brand { gap: 5px; font-size: 13.5px; }
+  .brand-mark { width: 19px; height: 19px; }
+  .top nav { gap: 1px; }
+  .top nav a { padding: 0 5px; font-size: 12px; height: 30px; }
+  .top nav [aria-current]::after { left: 5px; right: 5px; }
   .top nav a[href='/'], .nav-gh { display: none; }
   .top-right { gap: 4px; }
   .lang-switch { padding: 0 2px; gap: 0; }
-  .lang-switch button { padding: 0 4px; font-size: 11px; }
-  .x-link { width: 28px; height: 28px; }
+  .lang-switch button { padding: 0 3px; font-size: 10.5px; }
+  .x-link { width: 26px; height: 26px; }
 
   .hero { padding: 34px 0 48px; }
   .hero-lead { font-size: 15.5px; line-height: 25px; margin: 16px 0 24px; }

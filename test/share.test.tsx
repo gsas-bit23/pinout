@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from '@testing-library/preact'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -103,6 +103,10 @@ describe('ShareApp (/c/)', () => {
     expect(genLink.getAttribute('href')).toContain('/app/?p=39&c=13')
     expect(genLink.getAttribute('href')).toContain(`n=${customN}`)
 
+    const checkLink = screen.getByRole('link', { name: 'Check before you buy' }) as HTMLAnchorElement
+    expect(checkLink.getAttribute('href')).toContain('/check/?p=39&c=13')
+    expect(checkLink.getAttribute('href')).toContain(`n=${customN}`)
+
     const tryPanel = screen.getByRole('region', { name: 'Try it' })
     const leftInput = within(tryPanel).getByLabelText(/^leftVal\b/) as HTMLInputElement
     const rightInput = within(tryPanel).getByLabelText(/^rightVal\b/) as HTMLInputElement
@@ -190,5 +194,34 @@ describe('ShareApp (/c/)', () => {
     expect(await screen.findByText('引脚尚未命名')).toBeTruthy()
     expect(screen.getByRole('button', { name: '复制链接' })).toBeTruthy()
     expect(screen.getByRole('link', { name: '在生成器中打开' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: '购买前检查' }).getAttribute('href')).toContain('/check/?p=12&c=5&lang=zh')
+  })
+
+  it('fails fast with a Try again button when X Layer RPC never answers', async () => {
+    vi.useFakeTimers()
+    try {
+      let attempt = 0
+      const load = vi.fn(() => {
+        attempt++
+        if (attempt === 1) return new Promise<never>(() => {})
+        return Promise.resolve(make(UNNAMED_ADDR, 5n, '0x00000002000003', 2, 1))
+      })
+
+      render(<ShareApp load={load} search="?p=12&c=5" loadTimeoutMs={13_000} />)
+      expect(screen.getByRole('status').textContent).toContain('Reading the real circuit')
+
+      await vi.advanceTimersByTimeAsync(13_100)
+
+      const alert = screen.getByRole('alert')
+      expect(alert.textContent).toContain('X Layer RPC did not answer')
+      const retryBtn = screen.getByRole('button', { name: 'Try again' })
+      fireEvent.click(retryBtn)
+      await vi.advanceTimersByTimeAsync(50)
+
+      expect(load).toHaveBeenCalledTimes(2)
+      expect(screen.getByText('Pins not named yet')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

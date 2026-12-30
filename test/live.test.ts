@@ -3,10 +3,11 @@ import solc from 'solc'
 import { call, getCode, multicall, readContract } from 'viem/actions'
 import { describe, expect, it } from 'vitest'
 import saved from '../data/netlists.json'
+import compareSetRaw from '../data/compare-set.json'
 import deployed from '../deployments/xlayer.json'
 // @ts-expect-error plain JavaScript module
 import { compileVault, vaultData } from '../scripts/mainnet.mjs'
-import { circuitsAbi, evaluate, harnessSource, loadCircuit, makeClient, measureGas, packBits, solcBytecode, solcJson, unpackBits, defaultProfile } from '../src/core/index.ts'
+import { circuitsAbi, evaluate, expandCompareSet, harnessSource, loadCircuit, makeClient, measureGas, netlistHashOf, packBits, solcBytecode, solcJson, unpackBits, defaultProfile, type CompareSetFile, type Hex } from '../src/core/index.ts'
 
 const client = makeClient()
 const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11'
@@ -52,6 +53,24 @@ describe.skipIf(process.env.PINOUT_OFFLINE)('X Layer mainnet', () => {
 
   it('the saved netlists are the ones on chain', async () => {
     for (const s of Object.values(saved)) expect((await loadCircuit(client, s.processor, s.id)).netlist).toBe(s.netlist)
+  })
+
+  it('the comparison set netlist hashes match X Layer mainnet', async () => {
+    const set = expandCompareSet(compareSetRaw as unknown as CompareSetFile)
+    const replies = await multicall(client, {
+      multicallAddress: MULTICALL,
+      batchSize: 0,
+      allowFailure: false,
+      contracts: set.entries.map((e) => ({
+        address: e.address,
+        abi: circuitsAbi,
+        functionName: 'netlist',
+        args: [BigInt(e.circuitId)],
+      }) as const),
+    })
+    replies.forEach((raw, i) => {
+      expect(netlistHashOf(raw as Hex)).toBe(set.entries[i]!.netlistHash)
+    })
   })
 
   it('the deployed vault is exactly the source in this repo', async () => {
