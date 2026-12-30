@@ -5,6 +5,7 @@ import { buildShareUrl } from '../../src/core/share.ts'
 import { EXAMPLES } from '../app/examples.ts'
 import { translateError, useLang } from '../app/i18n.ts'
 import { PLAY_TEXT } from './i18n.ts'
+import { ReactiveChip } from './ReactiveChip.tsx'
 import {
   freePlaySwitchesFor,
   PLAY_CIRCUIT_LIST,
@@ -49,7 +50,6 @@ export function PlayApp({ load }: PlayAppProps) {
   const [pulsing, setPulsing] = useState(false)
   const pulseTimer = useRef<number | null>(null)
   const reqId = useRef(0)
-  const [playingMedia, setPlayingMedia] = useState(false)
   const reducedMotion = useMemo(
     () =>
       typeof window !== 'undefined' &&
@@ -57,10 +57,6 @@ export function PlayApp({ load }: PlayAppProps) {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     [],
   )
-
-  useEffect(() => {
-    setPlayingMedia(false)
-  }, [activeCircuitId])
 
   function triggerPulse() {
     setPulsing(false)
@@ -417,34 +413,14 @@ export function PlayApp({ load }: PlayAppProps) {
                 <span class="play-card-tag">Proc {meta.processor} · #{meta.circuitId}</span>
               </div>
 
-              <div class={`media-3d play-chip-media${reducedMotion ? ' is-static' : playingMedia ? ' is-playing' : ''}`}>
-                <img
-                  class="media-poster"
-                  src={meta.poster}
-                  alt=""
-                  width="560"
-                  height="350"
-                  decoding="async"
-                />
-                {!reducedMotion && (
-                  <video
-                    key={meta.id}
-                    muted
-                    playsInline
-                    loop
-                    autoPlay
-                    preload="metadata"
-                    poster={meta.poster}
-                    width="560"
-                    height="350"
-                    aria-hidden="true"
-                    onPlaying={() => setPlayingMedia(true)}
-                  >
-                    <source src={meta.webm} type="video/webm" />
-                    <source src={meta.mp4} type="video/mp4" />
-                  </video>
-                )}
-              </div>
+              <ReactiveChip
+                circuit={activeCircuitId}
+                inputWord={inputWord}
+                outputWord={currentOutput}
+                stateWord={stateWord}
+                beat={beat}
+                reducedMotion={reducedMotion}
+              />
 
               <div class="play-chip-meta">
                 <span>{lang === 'zh' ? meta.shortZh : meta.shortEn}</span>

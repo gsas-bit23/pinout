@@ -7,11 +7,11 @@
       <!-- @docs-nav -->
       <article>
         <h1 data-zh="快速开始">Quick start</h1>
-        <p class="lead" data-zh="Pinout 从 X Layer 读取 TapeOut 电路，让你为引脚命名，并生成可用常规变量调用的 Solidity 库。">Pinout reads a TapeOut circuit from X Layer, lets you name its pins, and writes Solidity that calls it with ordinary values.</p>
+        <p class="lead" data-zh="Pinout 从 X Layer 读取 TapeOut 电路，让你为引脚命名，并生成可用常规变量调用的 Solidity、JavaScript 或 TypeScript 代码。不写代码？可以在玩电路页或电路分享页直接试用。">Pinout reads a TapeOut circuit from X Layer, lets you name its pins, and writes Solidity, JavaScript or TypeScript that calls it with ordinary values. Not coding? Try circuits on the Play page or a circuit page.</p>
         <ol>
           <li data-zh-html='打开<a href="/app/">生成器</a>，输入处理器编号与电路 ID，或直接选择一个示例。'>Open the <a href="/app/">generator</a> and enter a processor number and circuit id, or pick an example.</li>
           <li data-zh="为每个引脚命名。在输入框里填入数值，确认输出结果符合预期。">Name each pin. Type values into the inputs and check that the outputs say what you expect.</li>
-          <li data-zh="下载生成的 Solidity 库与测试文件，放入你的 Foundry 项目。">Download the library and its test into your Foundry project.</li>
+          <li data-zh="复制生成的 Solidity、JavaScript 或 TypeScript 代码；使用 Solidity 时，把库与测试文件放入你的 Foundry 项目。">Copy the generated Solidity, JavaScript or TypeScript; for Solidity, add the library and its test to your Foundry project.</li>
           <li data-zh="针对主网状态运行测试：">Run the test against mainnet state:</li>
         </ol>
         <pre data-lang="sh"><code>forge test --fork-url https://rpc.xlayer.tech</code></pre>

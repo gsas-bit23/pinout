@@ -108,7 +108,7 @@ export const tapeoutTable = (t: Tapeout) =>
   ])
 
 export const DOCS = [
-  { path: '/docs/', title: 'Quick start', titleZh: '快速开始', about: 'Turn a live TapeOut circuit into a typed Solidity library in four steps.', aboutZh: '四步将链上 TapeOut 电路转为强类型 Solidity 库。' },
+  { path: '/docs/', title: 'Quick start', titleZh: '快速开始', about: 'Turn a live TapeOut circuit into typed Solidity, JavaScript or TypeScript in four steps.', aboutZh: '四步将链上 TapeOut 电路转为强类型 Solidity、JavaScript 或 TypeScript。' },
   { path: '/docs/javascript', title: 'JavaScript & TS', titleZh: 'JavaScript 与 TS', about: 'Call live X Layer circuits from browsers or Node.js with zero extra dependencies.', aboutZh: '零依赖在浏览器或 Node.js 中调用 X Layer 链上电路。' },
   { path: '/docs/share', title: 'Share links', titleZh: '分享电路链接', about: 'Share any X Layer circuit with plain-language pin names and a live runner.', aboutZh: '为任意 X Layer 电路生成携带引脚名称的分享链接。' },
   { path: '/docs/play', title: 'Play mode', titleZh: '玩电路模式', about: 'Flip switches and solve short logic puzzles running on real X Layer circuits.', aboutZh: '拨动开关，破解运行在真实 X Layer 电路上的趣味关卡。' },
