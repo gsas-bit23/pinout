@@ -88,7 +88,7 @@ it('matches hero circuit presets to real TAP-02 outputs and pins.json', () => {
   expect(limiter.state?.value).toBe(`0 → ${res.state}`)
 })
 
-it('uses self-hosted 3D hero media, lazy-loaded below-the-fold videos, and 3D logo mark', () => {
+it('uses self-hosted 3D hero media, lazy-loaded below-the-fold videos, and the original logo mark', () => {
   const home = open('/')
   const heroVideo = home.querySelector<HTMLVideoElement>('video.hero-video')
   expect(heroVideo).toBeTruthy()
@@ -109,8 +109,8 @@ it('uses self-hosted 3D hero media, lazy-loaded below-the-fold videos, and 3D lo
   expect(exVideos).toHaveLength(5)
   expect(exVideos.every((v) => v.getAttribute('preload') === 'none')).toBe(true)
 
-  const logo = home.querySelector<HTMLImageElement>('header .brand-mark')
-  expect(logo?.getAttribute('src')).toBe('/logo-mark.png')
+  const logo = home.querySelector('header .brand .brand-svg')
+  expect(logo?.querySelector('circle')).toBeTruthy()
 })
 
 it('has no detectable accessibility problems on any page', async () => {
