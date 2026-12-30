@@ -9,7 +9,7 @@ import { decodeNetlist, evaluate, flatten, refKey, type FlatCircuit, type RefMap
 import { setLang } from '../web/i18n.ts'
 import { PlayApp } from '../web/play/PlayApp.tsx'
 import { PLAY_CIRCUITS, type PlayCircuitId } from '../web/play/puzzles.ts'
-import { reactiveFrames, reactiveView, sevenSegFrame } from '../web/play/reactive.ts'
+import { REACTIVE_MODELS, reactiveModel, reactiveView, sevenSegFrame } from '../web/play/reactive.ts'
 
 const mod3Refs: RefMap = new Map()
 for (const r of extraNetlists.mod3.refs) mod3Refs.set(refKey(r.cpu, BigInt(r.id)), decodeNetlist(r.netlist, r.nIn, r.nOut))
@@ -33,83 +33,122 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 const frame = () => document.querySelector('[data-play-frame]')?.getAttribute('data-play-frame')
+const stageMode = () => document.querySelector('[data-play-stage]')?.getAttribute('data-play-stage')
 
-describe('reactive 3D frames for /play/', () => {
-  it('ships every referenced WebP frame, and keeps them small', () => {
+describe('real-time 3D WebGL stage state & GLB assets for /play/', () => {
+  it('ships all 5 meshopt-compressed GLB models under 300 KB total', () => {
+    const ids = Object.keys(PLAY_CIRCUITS) as PlayCircuitId[]
+    expect(ids).toHaveLength(5)
     let total = 0
-    for (const id of Object.keys(PLAY_CIRCUITS) as PlayCircuitId[]) {
-      for (const src of reactiveFrames(id)) {
-        const p = `public${src}`
-        expect(existsSync(p), p).toBe(true)
-        total += statSync(p).size
-      }
+    for (const id of ids) {
+      const url = reactiveModel(id)
+      expect(url).toBe(REACTIVE_MODELS[id])
+      expect(url).toBe(`/models/play/${id}.glb`)
+      const p = `public${url}`
+      expect(existsSync(p), p).toBe(true)
+      const size = statSync(p).size
+      expect(size).toBeGreaterThan(1_000)
+      total += size
     }
-    expect(total).toBeLessThan(800_000)
+    expect(total).toBeLessThan(300_000)
   })
 
-  it('shows the digit the real seven-segment circuit draws, for every input 0..15', () => {
+  it('maps real seven-segment outputs and active switches for every input 0..15', () => {
     const seen = new Set<string>()
     for (let i = 0; i < 16; i++) {
       const out = evaluate(FLAT.sevenseg.flat, BigInt(i)).outputs
       const f = sevenSegFrame(out)
       expect(f).toBe(String(Math.min(i, 9)))
-      seen.add(reactiveView('sevenseg', BigInt(i), out, 0n, 0).base)
+      const v = reactiveView('sevenseg', BigInt(i), out, 0n, 0)
+      expect(v.model).toBe('/models/play/sevenseg.glb')
+      expect(v.digit).toBe(f)
+      expect(v.key).toBe(`sevenseg-${f}`)
+      expect(v.inputsA).toEqual([Boolean(i & 1), Boolean(i & 2), Boolean(i & 4), Boolean(i & 8)])
+      for (let seg = 0; seg < 7; seg++) {
+        expect(v.outputBits[seg]).toBe(((out >> BigInt(seg)) & 1n) === 1n)
+      }
+      seen.add(v.key)
     }
     expect(seen.size).toBe(10)
     expect(sevenSegFrame(null)).toBe('blank')
+    expect(reactiveView('sevenseg', 0n, null, 0n, 0).key).toBe('sevenseg-blank')
   })
 
-  it('lights one input line per switch on the adder and multiplier, and output glow from the real answer', () => {
-    for (const [id, bShift] of [['adder', 16], ['multiplier', 8]] as const) {
+  it('maps real adder and multiplier inputs, output bits, and intensity tiers', () => {
+    for (const [id, bShift, outBitCount] of [
+      ['adder', 16, 5],
+      ['multiplier', 8, 16],
+    ] as const) {
       const keys = new Set<string>()
       for (let a = 0; a < 16; a++) {
         for (let b = 0; b < 16; b++) {
           const input = BigInt(a) | (BigInt(b) << BigInt(bShift))
           const out = evaluate(FLAT[id].flat, input).outputs
           const v = reactiveView(id, input, out, 0n, 0)
-          const litInputs = v.overlays.filter((s) => !s.includes('-out'))
-          const bits = a.toString(2).split('1').length - 1 + (b.toString(2).split('1').length - 1)
-          expect(litInputs.length).toBe(bits)
-          expect(v.overlays.some((s) => s.includes('-out'))).toBe(out > 0n)
+          expect(v.model).toBe(`/models/play/${id}.glb`)
+          expect(v.outputBits).toHaveLength(outBitCount)
+          for (let k = 0; k < 4; k++) {
+            expect(v.inputsA[k]).toBe(Boolean((a >> k) & 1))
+            expect(v.inputsB[k]).toBe(Boolean((b >> k) & 1))
+          }
+          for (let bitIdx = 0; bitIdx < outBitCount; bitIdx++) {
+            expect(v.outputBits[bitIdx]).toBe(((out >> BigInt(bitIdx)) & 1n) === 1n)
+          }
+          expect(v.outputLevel > 0).toBe(out > 0n)
           keys.add(v.key)
         }
       }
-      // every distinct pair of 4-bit inputs gives a distinct picture
+      // every distinct pair of 4-bit inputs gives a distinct key
       expect(keys.size).toBeGreaterThan(200)
     }
   })
 
-  it('follows the real limiter memory, knock and fresh-start switches', () => {
+  it('maps real limiter memory slots, gate state, knock and fresh-start switches', () => {
     const lim = FLAT.limiter.flat
     let s = 0n
     const keys: string[] = []
+    const allowedSeq: Array<boolean | null | undefined> = []
+    const closedSeq: Array<boolean | undefined> = []
     for (let b = 1; b <= 4; b++) {
       const r = evaluate(lim, 1n, s)
       s = r.state
-      keys.push(reactiveView('limiter', 1n, r.outputs, s, b).key)
+      const v = reactiveView('limiter', 1n, r.outputs, s, b)
+      keys.push(v.key)
+      allowedSeq.push(v.allowed)
+      closedSeq.push(v.gateClosed)
     }
     expect(keys).toEqual(['limiter-m1-k1-r0', 'limiter-m2-k1-r0', 'limiter-m3-k1-r0', 'limiter-m3-k1-r0'])
+    expect(allowedSeq).toEqual([true, true, true, false])
+    expect(closedSeq).toEqual([false, false, true, true])
     expect(reactiveView('limiter', 0n, null, 0n, 0).key).toBe('limiter-m0-k0-r0')
     expect(reactiveView('limiter', 2n, null, 0n, 0).key).toBe('limiter-m0-k0-r1')
     expect(reactiveView('limiter', 3n, null, 2n, 1).key).toBe('limiter-m2-k1-r1')
   })
 
-  it('follows the real counter memory and blink output', () => {
+  it('maps real counter memory slots and blink output', () => {
     const cnt = FLAT.counter.flat
     let s = 0n
-    const keys = [reactiveView('counter', 0n, null, s, 0).key]
+    const views = [reactiveView('counter', 0n, null, s, 0)]
     for (let b = 1; b <= 4; b++) {
       const r = evaluate(cnt, 0n, s)
       s = r.state
-      keys.push(reactiveView('counter', 0n, r.outputs, s, b).key)
+      views.push(reactiveView('counter', 0n, r.outputs, s, b))
     }
-    expect(keys).toEqual(['counter-s0-b0', 'counter-s1-b1', 'counter-s2-b0', 'counter-s0-b0', 'counter-s1-b1'])
+    expect(views.map((v) => v.key)).toEqual(['counter-s0-b0', 'counter-s1-b1', 'counter-s2-b0', 'counter-s0-b0', 'counter-s1-b1'])
+    expect(views.map((v) => v.blinking)).toEqual([false, true, false, false, true])
+    expect(views.map((v) => v.memorySlots)).toEqual([0, 1, 2, 0, 1])
   })
 
-  it('changes the 3D panel on every seven-segment switch press', async () => {
+  it('updates data-play-frame on every switch flip and falls back cleanly in jsdom (no WebGL)', async () => {
     const user = userEvent.setup()
     render(<PlayApp load={mockLoad} />)
     await screen.findByRole('button', { name: /\+1/ })
+
+    // jsdom has no WebGLRenderingContext -> clean poster/video fallback without errors
+    expect(stageMode()).toBe('fallback')
+    const poster = document.querySelector<HTMLImageElement>('.play-chip-media .play-3d-poster')
+    expect(poster?.getAttribute('src')).toBe('/media/ex-sevenseg-poster.webp')
+
     const seen = [frame()]
     expect(seen[0]).toBe('sevenseg-0')
     for (const name of [/\+1/, /\+2/, /\+4/]) {
@@ -117,27 +156,27 @@ describe('reactive 3D frames for /play/', () => {
       seen.push(frame())
     }
     expect(seen).toEqual(['sevenseg-0', 'sevenseg-1', 'sevenseg-3', 'sevenseg-7'])
-    expect(document.querySelector('.play-chip-media video')).toBeNull()
   })
 
-  it('changes the 3D panel when adder switches change, in free play', async () => {
+  it('updates data-play-frame and poster when switching to Adding Chip in free play', async () => {
     const user = userEvent.setup()
     render(<PlayApp load={mockLoad} />)
     await screen.findByRole('button', { name: /\+1/ })
     await user.click(screen.getByRole('button', { name: 'Free play' }))
     await user.click(screen.getByRole('button', { name: 'Adding Chip' }))
     await screen.findByText('Side A')
+
+    expect(stageMode()).toBe('fallback')
+    expect(document.querySelector<HTMLImageElement>('.play-chip-media .play-3d-poster')?.getAttribute('src')).toBe('/media/ex-adder-poster.webp')
     expect(frame()).toBe('adder-idle')
+
     const a = screen.getAllByRole('button', { name: /\+1/ })
     await user.click(a[0]!)
     const k1 = frame()
     await user.click(a[1]!)
     const k2 = frame()
     expect(k1).toBe('adder-a0.out1')
-    expect(k2).toContain('b0')
+    expect(k2).toBe('adder-a0.b0.out1')
     expect(new Set(['adder-idle', k1, k2]).size).toBe(3)
-    const lit = [...document.querySelectorAll('.play-frame-lit')].map((i) => i.getAttribute('src'))
-    expect(lit).toContain('/media/play/adder-a0.webp')
-    expect(lit).toContain('/media/play/adder-b0.webp')
   })
 })
